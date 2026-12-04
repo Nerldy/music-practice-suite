@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interval Trainer Flashcards</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                    <i data-lucide="music" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-white leading-none">Interval Flash</h1>
+                    <p class="text-xs text-slate-400 mt-1">Sight & Theory Trainer</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Shortcut Hint -->
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-400 bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700/50">
+                    <kbd class="font-mono text-slate-300 bg-slate-700/80 px-1.5 py-0.5 rounded text-[11px]">Space</kbd> Reveal
+                    <span class="text-slate-600">•</span>
+                    <kbd class="font-mono text-slate-300 bg-slate-700/80 px-1.5 py-0.5 rounded text-[11px]">→</kbd> Next
+                </span>
+
+                <!-- Settings Drawer Toggle -->
+                <button id="toggleSettingsBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition-all active:scale-95">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-400"></i>
+                    <span>Configure</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-8">
+
+        <!-- Status / Timer Bar -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+            <!-- Key & Mode Indicator -->
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center gap-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Mode:</span>
+                    <span id="statusModeBadge" class="text-xs font-bold text-indigo-400">Chromatic Random</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 hidden sm:flex items-center gap-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Pool:</span>
+                    <span id="statusIntervalCount" class="text-xs font-bold text-emerald-400">21 Intervals</span>
+                </div>
+                <div id="sessionProgressBadge" class="hidden px-3 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 items-center gap-2">
+                    <span class="text-xs font-medium text-indigo-300 uppercase tracking-wider">Session:</span>
+                    <span id="sessionProgressText" class="text-xs font-mono font-bold text-indigo-300">1 / 21</span>
+                </div>
+            </div>
+
+            <!-- Timer & No Repeat Controls -->
+            <div class="flex items-center gap-2.5 sm:gap-3 ml-auto flex-wrap">
+                <!-- No Repeat Toggle -->
+                <div class="flex items-center gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <label for="noRepeatToggle" class="flex items-center gap-2 cursor-pointer select-none" title="Avoid repeating cards and end the session once all combinations are exhausted">
+                        <div class="relative">
+                            <input type="checkbox" id="noRepeatToggle" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 transition-colors"></div>
+                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-1">
+                            <i data-lucide="shuffle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            No Repeat
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Timer Toggle -->
+                <div class="flex items-center gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <label for="timerToggle" class="flex items-center gap-2 cursor-pointer select-none">
+                        <div class="relative">
+                            <input type="checkbox" id="timerToggle" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
+                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-1">
+                            <i data-lucide="timer" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            Auto Timer
+                        </span>
+                    </label>
+
+                    <select id="timerDurationSelect" class="bg-slate-800 text-slate-200 text-xs font-mono font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                        <option value="10">10s</option>
+                        <option value="15">15s</option>
+                        <option value="20" selected>20s</option>
+                        <option value="30">30s</option>
+                        <option value="45">45s</option>
+                        <option value="60">60s</option>
+                    </select>
+                </div>
+
+                <!-- Timer Play/Pause, Stop & Live Countdown Display -->
+                <div id="timerDisplayWrapper" class="hidden items-center gap-1.5 bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-700">
+                    <button type="button" id="timerStartPauseBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 transition-all active:scale-95" title="Start or Pause Timer">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                        <span id="timerStartPauseLabel">Start</span>
+                    </button>
+                    <button type="button" id="timerStopBtn" class="p-1.5 rounded-lg bg-slate-700/80 hover:bg-rose-600/80 text-slate-300 hover:text-white transition-all active:scale-95" title="Stop & Reset Timer">
+                        <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <span id="timerCountdownText" class="font-mono text-sm font-bold text-slate-200 px-1.5 min-w-[54px] text-center">20.0s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timer Progress Bar -->
+        <div id="timerProgressContainer" class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden -mt-5 hidden">
+            <div id="timerProgressBar" class="h-full bg-indigo-500 transition-all duration-100 ease-linear w-full"></div>
+        </div>
+
+        <!-- Session Complete Banner (Shown when No Repeat deck is exhausted) -->
+        <div id="sessionCompleteView" class="hidden bg-slate-900 border border-emerald-500/40 rounded-3xl p-8 sm:p-12 flex-col items-center justify-center text-center shadow-2xl min-h-[340px] relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500"></div>
+            <div class="w-20 h-20 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-5 shadow-lg">
+                <i data-lucide="trophy" class="w-10 h-10"></i>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Session Complete!</h2>
+            <p id="sessionCompleteSummary" class="text-sm sm:text-base text-slate-300 mt-2 max-w-md">
+                You completed all 21 unique interval combinations in this session without repeats.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+                <button id="restartSessionBtn" class="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center gap-2.5 transition-all active:scale-95 shadow-lg shadow-emerald-600/25">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Start New Session</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Flashcards Arena (Side-by-Side) -->
+        <div id="flashcardsArena" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch flex-1 min-h-[340px]">
+
+            <!-- LEFT CARD: Prompt (Starting Note + Direction Arrow + Interval) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
+                <!-- Subtle Top Accent -->
+                <div id="promptCardGlow" class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400 opacity-80"></div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Starting Note & Interval</span>
+                    <span id="cardCounterBadge" class="text-xs font-mono text-slate-500 bg-slate-800/70 px-2.5 py-1 rounded-md">Card #1</span>
+                </div>
+
+                <!-- Center Content -->
+                <div class="my-auto py-8 flex flex-col items-center justify-center text-center gap-6">
+                    <!-- Starting Note Pill -->
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs text-slate-400 font-medium mb-1">From Root</span>
+                        <div id="startNoteDisplay" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-white font-mono bg-slate-950/80 border border-slate-800 px-7 py-3 rounded-2xl shadow-inner">
+                            C
+                        </div>
+                    </div>
+
+                    <!-- Direction & Interval Display -->
+                    <div class="flex items-center justify-center gap-4 sm:gap-5 bg-slate-950/60 border border-slate-800/90 px-6 py-4 rounded-2xl w-full max-w-sm">
+                        <!-- Green Up / Red Down Arrow Container -->
+                        <div id="directionArrowBox" class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 transition-colors">
+                            <i id="directionArrowIcon" data-lucide="arrow-up" class="w-8 h-8 stroke-[2.75]"></i>
+                        </div>
+
+                        <div class="text-left">
+                            <div id="directionLabel" class="text-xs font-bold uppercase tracking-wider text-emerald-400">Ascending</div>
+                            <div id="intervalShortDisplay" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">Maj 9</div>
+                            <div id="intervalFullDisplay" class="text-xs text-slate-400 font-medium mt-0.5">Major 9th (14 semitones)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center text-xs text-slate-500">
+                    Calculate the target note in your head, then click the card on the right to verify.
+                </div>
+            </div>
+
+            <!-- RIGHT CARD: Target Note (Click-to-Reveal) -->
+            <div id="targetCard" role="button" tabindex="0" aria-label="Reveal target note" class="bg-slate-900 border-2 border-dashed border-slate-700 hover:border-indigo-500/70 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden group active:scale-[0.99]">
+                
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Target Note</span>
+                    <span id="revealStatusTag" class="text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-md flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> Click to Reveal
+                    </span>
+                </div>
+
+                <!-- Hidden State Overlay -->
+                <div id="targetHiddenState" class="my-auto py-8 flex flex-col items-center justify-center text-center gap-4">
+                    <div class="w-20 h-20 rounded-3xl bg-slate-800/80 border border-slate-700 group-hover:bg-indigo-600/20 group-hover:border-indigo-500/40 flex items-center justify-center text-slate-400 group-hover:text-indigo-400 transition-all">
+                        <i data-lucide="help-circle" class="w-10 h-10"></i>
+                    </div>
+                    <div>
+                        <p class="text-lg font-bold text-slate-200 group-hover:text-white transition-colors">Target Hidden</p>
+                        <p class="text-xs text-slate-400 mt-1">Click anywhere on this card to reveal answer</p>
+                    </div>
+                </div>
+
+                <!-- Revealed State Content -->
+                <div id="targetRevealedState" class="hidden my-auto py-6 flex-col items-center justify-center text-center gap-4">
+                    <span class="text-xs text-slate-400 font-medium">Target Note</span>
+                    <div id="targetNoteDisplay" class="text-6xl sm:text-7xl font-extrabold tracking-tight text-indigo-400 font-mono bg-slate-950/90 border border-indigo-500/30 px-8 py-4 rounded-2xl shadow-lg">
+                        D
+                    </div>
+                    <div id="targetEnharmonicDisplay" class="text-xs font-mono text-slate-400 bg-slate-800/70 px-3 py-1 rounded-lg">
+                        Enharmonic: D
+                    </div>
+                </div>
+
+                <div class="text-center text-xs text-slate-500" id="targetFooterHint">
+                    Click card to toggle visibility
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Primary Action Controls -->
+        <div id="primaryActionControls" class="flex flex-wrap items-center justify-center gap-4">
+            <button id="revealToggleBtn" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-700 flex items-center gap-2.5 transition-all active:scale-95 shadow-md">
+                <i data-lucide="eye" class="w-4 h-4 text-indigo-400"></i>
+                <span id="revealBtnText">Reveal Target</span>
+            </button>
+
+            <button id="nextCardBtn" class="px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center gap-2.5 transition-all active:scale-95 shadow-lg shadow-indigo-600/25">
+                <span id="nextCardBtnText">Next Card</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Configuration Panel (Collapsible / Inline) -->
+        <section id="settingsPanel" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="settings-2" class="w-5 h-5 text-indigo-400"></i>
+                    <h2 class="text-lg font-bold text-white">Practice Configuration</h2>
+                    <span id="settingsSavedFeedback" class="text-xs text-emerald-400 font-medium opacity-0 transition-opacity ml-2">Saved!</span>
+                </div>
+
+                <button type="button" id="resetAllBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/30 transition-all active:scale-95">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Reset Everything</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- Left Column: Direction & Key Settings (5 cols) -->
+                <div class="lg:col-span-5 flex flex-col gap-6">
+                    
+                    <!-- Direction Selector -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Interval Direction</label>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+                            <button type="button" data-dir="up" class="dir-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-slate-400 hover:text-white">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5 text-emerald-400"></i> Up
+                            </button>
+                            <button type="button" data-dir="down" class="dir-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-slate-400 hover:text-white">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5 text-rose-400"></i> Down
+                            </button>
+                            <button type="button" data-dir="both" class="dir-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bg-indigo-600 text-white shadow">
+                                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Both
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Key Mode Selector -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Key / Root Note Mode</label>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+                            <button type="button" data-keymode="single" class="keymode-btn py-2.5 px-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white">
+                                Single Key
+                            </button>
+                            <button type="button" data-keymode="diatonic" class="keymode-btn py-2.5 px-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white">
+                                Diatonic
+                            </button>
+                            <button type="button" data-keymode="chromatic" class="keymode-btn py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow">
+                                Chromatic
+                            </button>
+                        </div>
+                        <p id="keyModeDescription" class="text-xs text-slate-400 mt-2.5 leading-relaxed">
+                            Randomizes across all 12 chromatic notes and all interval qualities.
+                        </p>
+                    </div>
+
+                    <!-- Circular Key Selection Wheel (Circle of Fifths) -->
+                    <div id="keyCenterWrapper" class="hidden bg-slate-950/90 border border-slate-800/90 rounded-3xl p-5 shadow-inner">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-slate-400">Key Selection</span>
+                            
+                            <!-- Key Badge + Flat / Sharp Accidental Toggle -->
+                            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-2xl border border-slate-800">
+                                <span id="selectedKeyPill" class="px-3 py-1 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold tracking-wide flex items-center gap-1 shadow-sm">
+                                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                    <span id="selectedKeyPillLabel">C</span>
+                                </span>
+                                <div class="w-px h-4 bg-slate-800 mx-0.5"></div>
+                                <button type="button" id="accidentalFlatBtn" class="w-7 h-7 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center bg-indigo-600 text-white shadow">
+                                    ♭
+                                </button>
+                                <button type="button" id="accidentalSharpBtn" class="w-7 h-7 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center text-slate-400 hover:text-white">
+                                    ♯
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Circle of Fifths Ring -->
+                        <div class="relative w-64 h-64 mx-auto my-2 flex items-center justify-center select-none">
+                            <!-- Outer & Inner Decorative Rings -->
+                            <div class="absolute inset-3 rounded-full border border-slate-800/90 pointer-events-none"></div>
+                            <div class="absolute inset-11 rounded-full border border-slate-800/60 pointer-events-none"></div>
+                            
+                            <!-- Center Music Emblem & Scale Readout -->
+                            <div class="flex flex-col items-center justify-center text-center pointer-events-none z-10 px-4">
+                                <i data-lucide="music-2" class="w-7 h-7 text-slate-600 mb-1"></i>
+                                <span id="wheelCenterKeyTitle" class="text-xs font-extrabold text-slate-200 tracking-tight">C Major</span>
+                                <span id="diatonicScalePreview" class="text-[10px] font-mono text-indigo-400/90 mt-0.5 leading-tight max-w-[125px]">
+                                    C D E F G A B
+                                </span>
+                            </div>
+
+                            <!-- 12 Circular Key Nodes Injected Here -->
+                            <div id="circleOfFifthsNodes" class="absolute inset-0"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right Column: Intervals Selection (7 cols) -->
+                <div class="lg:col-span-7 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Intervals & Extensions</label>
+                        
+                        <!-- Bulk Action Pills -->
+                        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-2xl border border-slate-800">
+                            <button type="button" id="selectAllIntervalsBtn" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white text-xs font-bold transition-all">
+                                All
+                            </button>
+                            <button type="button" id="selectBasicIntervalsBtn" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white text-xs font-bold transition-all">
+                                Up to 8ve
+                            </button>
+                            <button type="button" id="selectNoneIntervalsBtn" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-bold transition-all">
+                                None
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grouped Tactile Pill Grid for Intervals & Extensions -->
+                    <div id="intervalsGrid" class="bg-slate-950/90 border border-slate-800/90 rounded-3xl p-4 sm:p-5 flex flex-col gap-5">
+                        <!-- Dynamically populated by JS -->
+                    </div>
+
+                    <p id="noIntervalWarning" class="hidden text-xs text-rose-400 mt-2.5 flex items-center gap-1.5 font-medium">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                        Please select at least one interval to generate flashcards.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Application Logic -->
+    <script>
+        // --- 1. MUSIC THEORY DATA DEFINITIONS ---
+
+        const CHROMATIC_NOTES = [
+            { pc: 0, sharp: 'C',  flat: 'C'  },
+            { pc: 1, sharp: 'C♯', flat: 'D♭' },
+            { pc: 2, sharp: 'D',  flat: 'D'  },
+            { pc: 3, sharp: 'D♯', flat: 'E♭' },
+            { pc: 4, sharp: 'E',  flat: 'E'  },
+            { pc: 5, sharp: 'F',  flat: 'F'  },
+            { pc: 6, sharp: 'F♯', flat: 'G♭' },
+            { pc: 7, sharp: 'G',  flat: 'G'  },
+            { pc: 8, sharp: 'G♯', flat: 'A♭' },
+            { pc: 9, sharp: 'A',  flat: 'A'  },
+            { pc: 10, sharp: 'A♯', flat: 'B♭' },
+            { pc: 11, sharp: 'B',  flat: 'B'  }
+        ];
+
+        // Circle of Fifths positions clockwise starting from 12 o'clock (C)
+        const CIRCLE_OF_FIFTHS_SLOTS = [
+            { flatKey: 'C',  sharpKey: 'C',  flatLabel: 'C',  sharpLabel: 'C'  },
+            { flatKey: 'G',  sharpKey: 'G',  flatLabel: 'G',  sharpLabel: 'G'  },
+            { flatKey: 'D',  sharpKey: 'D',  flatLabel: 'D',  sharpLabel: 'D'  },
+            { flatKey: 'A',  sharpKey: 'A',  flatLabel: 'A',  sharpLabel: 'A'  },
+            { flatKey: 'E',  sharpKey: 'E',  flatLabel: 'E',  sharpLabel: 'E'  },
+            { flatKey: 'B',  sharpKey: 'B',  flatLabel: 'B',  sharpLabel: 'B'  },
+            { flatKey: 'Gb', sharpKey: 'F#', flatLabel: 'G♭', sharpLabel: 'F♯' },
+            { flatKey: 'Db', sharpKey: 'Db', flatLabel: 'D♭', sharpLabel: 'C♯' },
+            { flatKey: 'Ab', sharpKey: 'Ab', flatLabel: 'A♭', sharpLabel: 'G♯' },
+            { flatKey: 'Eb', sharpKey: 'Eb', flatLabel: 'E♭', sharpLabel: 'D♯' },
+            { flatKey: 'Bb', sharpKey: 'Bb', flatLabel: 'B♭', sharpLabel: 'A♯' },
+            { flatKey: 'F',  sharpKey: 'F',  flatLabel: 'F',  sharpLabel: 'F'  }
+        ];
+
+        // Major key definitions (7 diatonic scale degrees + pitch classes)
+        const MAJOR_KEYS = {
+            'C':  { label: 'C Major',  pcs: [0, 2, 4, 5, 7, 9, 11], notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],     preferFlat: false },
+            'G':  { label: 'G Major',  pcs: [7, 9, 11, 0, 2, 4, 6],  notes: ['G', 'A', 'B', 'C', 'D', 'E', 'F♯'],    preferFlat: false },
+            'D':  { label: 'D Major',  pcs: [2, 4, 6, 7, 9, 11, 1],  notes: ['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯'],   preferFlat: false },
+            'A':  { label: 'A Major',  pcs: [9, 11, 1, 2, 4, 6, 8],  notes: ['A', 'B', 'C♯', 'D', 'E', 'F♯', 'G♯'],  preferFlat: false },
+            'E':  { label: 'E Major',  pcs: [4, 6, 8, 9, 11, 1, 3],  notes: ['E', 'F♯', 'G♯', 'A', 'B', 'C♯', 'D♯'], preferFlat: false },
+            'B':  { label: 'B Major',  pcs: [11, 1, 3, 4, 6, 8, 10], notes: ['B', 'C♯', 'D♯', 'E', 'F♯', 'G♯', 'A♯'],preferFlat: false },
+            'F#': { label: 'F♯ Major', pcs: [6, 8, 10, 11, 1, 3, 5], notes: ['F♯', 'G♯', 'A♯', 'B', 'C♯', 'D♯', 'E♯'],preferFlat: false },
+            'Gb': { label: 'G♭ Major', pcs: [6, 8, 10, 11, 1, 3, 5], notes: ['G♭', 'A♭', 'B♭', 'C♭', 'D♭', 'E♭', 'F'], preferFlat: true  },
+            'Db': { label: 'D♭ Major', pcs: [1, 3, 5, 6, 8, 10, 0],  notes: ['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C'], preferFlat: true  },
+            'Ab': { label: 'A♭ Major', pcs: [8, 10, 0, 1, 3, 5, 7],  notes: ['A♭', 'B♭', 'C', 'D♭', 'E♭', 'F', 'G'],  preferFlat: true  },
+            'Eb': { label: 'E♭ Major', pcs: [3, 5, 7, 8, 10, 0, 2],  notes: ['E♭', 'F', 'G', 'A♭', 'B♭', 'C', 'D'],   preferFlat: true  },
+            'Bb': { label: 'B♭ Major', pcs: [10, 0, 2, 3, 5, 7, 9],  notes: ['B♭', 'C', 'D', 'E♭', 'F', 'G', 'A'],    preferFlat: true  },
+            'F':  { label: 'F Major',  pcs: [5, 7, 9, 10, 0, 2, 4],  notes: ['F', 'G', 'A', 'B♭', 'C', 'D', 'E'],     preferFlat: true  }
+        };
+
+        // Comprehensive Interval List including Extensions up to 13th
+        const ALL_INTERVALS = [
+            { id: 'm2',   short: 'm2',     name: 'Minor 2nd',    semitones: 1,  steps: 1, group: 'simple' },
+            { id: 'M2',   short: 'Maj 2',  name: 'Major 2nd',    semitones: 2,  steps: 1, group: 'simple' },
+            { id: 'm3',   short: 'm3',     name: 'Minor 3rd',    semitones: 3,  steps: 2, group: 'simple' },
+            { id: 'M3',   short: 'Maj 3',  name: 'Major 3rd',    semitones: 4,  steps: 2, group: 'simple' },
+            { id: 'P4',   short: 'P4',     name: 'Perfect 4th',  semitones: 5,  steps: 3, group: 'simple' },
+            { id: 'TT',   short: 'Tritone',name: 'Aug 4 / Dim 5',semitones: 6,  steps: 3, group: 'simple' },
+            { id: 'P5',   short: 'P5',     name: 'Perfect 5th',  semitones: 7,  steps: 4, group: 'simple' },
+            { id: 'm6',   short: 'm6',     name: 'Minor 6th',    semitones: 8,  steps: 5, group: 'simple' },
+            { id: 'M6',   short: 'Maj 6',  name: 'Major 6th',    semitones: 9,  steps: 5, group: 'simple' },
+            { id: 'm7',   short: 'm7',     name: 'Minor 7th',    semitones: 10, steps: 6, group: 'simple' },
+            { id: 'M7',   short: 'Maj 7',  name: 'Major 7th',    semitones: 11, steps: 6, group: 'simple' },
+            { id: 'P8',   short: 'P8',     name: 'Octave',       semitones: 12, steps: 0, group: 'simple' },
+            // Compound / Extensions
+            { id: 'm9',   short: 'm9',     name: 'Minor 9th',    semitones: 13, steps: 1, group: 'ext' },
+            { id: 'M9',   short: 'Maj 9',  name: 'Major 9th',    semitones: 14, steps: 1, group: 'ext' },
+            { id: 'A9',   short: '♯9',     name: 'Augmented 9th',semitones: 15, steps: 1, group: 'ext' },
+            { id: 'm10',  short: 'm10',    name: 'Minor 10th',   semitones: 15, steps: 2, group: 'ext' },
+            { id: 'M10',  short: 'Maj 10', name: 'Major 10th',   semitones: 16, steps: 2, group: 'ext' },
+            { id: 'P11',  short: 'P11',    name: 'Perfect 11th', semitones: 17, steps: 3, group: 'ext' },
+            { id: 'A11',  short: '♯11',    name: 'Augmented 11th',semitones:18, steps: 3, group: 'ext' },
+            { id: 'P12',  short: 'P12',    name: 'Perfect 12th', semitones: 19, steps: 4, group: 'ext' },
+            { id: 'm13',  short: 'm13',    name: 'Minor 13th',   semitones: 20, steps: 5, group: 'ext' },
+            { id: 'M13',  short: 'Maj 13', name: 'Major 13th',   semitones: 21, steps: 5, group: 'ext' }
+        ];
+
+        // --- 2. APPLICATION STATE & PERSISTENCE ---
+
+        const STORAGE_KEY = 'interval_flash_settings_v1';
+
+        const DEFAULT_SETTINGS = {
+            directionMode: 'both',      // 'up' | 'down' | 'both'
+            keyMode: 'chromatic',       // 'single' | 'diatonic' | 'chromatic'
+            selectedKey: 'C',
+            accidentalDisplay: 'flat',  // 'flat' | 'sharp'
+            selectedIntervalIds: ALL_INTERVALS.map(i => i.id),
+            noRepeat: false,
+            timerEnabled: false,
+            timerDuration: 20           // seconds (10 to 60)
+        };
+
+        const state = {
+            directionMode: DEFAULT_SETTINGS.directionMode,
+            keyMode: DEFAULT_SETTINGS.keyMode,
+            selectedKey: DEFAULT_SETTINGS.selectedKey,
+            accidentalDisplay: DEFAULT_SETTINGS.accidentalDisplay,
+            selectedIntervalIds: new Set(DEFAULT_SETTINGS.selectedIntervalIds),
+            noRepeat: DEFAULT_SETTINGS.noRepeat,
+            remainingDeck: [],
+            totalDeckSize: 0,
+            isSessionComplete: false,
+            currentCard: null,
+            isTargetRevealed: false,
+            cardCount: 0,
+            // Timer state
+            timerEnabled: DEFAULT_SETTINGS.timerEnabled,
+            timerDuration: DEFAULT_SETTINGS.timerDuration,
+            timeRemaining: DEFAULT_SETTINGS.timerDuration,
+            timerRunning: false,
+            timerIntervalId: null,
+            lastBeepedSecond: null
+        };
+
+        let savedToastTimeout = null;
+
+        function showSavedFeedback(message = 'Saved!') {
+            if (!els.settingsSavedFeedback) return;
+            els.settingsSavedFeedback.textContent = message;
+            // Timer & No Repeat Controls
+            els.noRepeatToggle.checked = state.noRepeat;
+            els.timerToggle.checked = state.timerEnabled;
+            els.timerDurationSelect.value = String(state.timerDuration);
+            updateTimerControlButtons();
+        }
+
+        function saveSettings() {
+            try {
+                const payload = {
+                    directionMode: state.directionMode,
+                    keyMode: state.keyMode,
+                    selectedKey: state.selectedKey,
+                    accidentalDisplay: state.accidentalDisplay,
+                    selectedIntervalIds: Array.from(state.selectedIntervalIds),
+                    noRepeat: state.noRepeat,
+                    timerEnabled: state.timerEnabled,
+                    timerDuration: state.timerDuration,
+                    // Session state persistence
+                    remainingDeck: state.remainingDeck,
+                    totalDeckSize: state.totalDeckSize,
+                    isSessionComplete: state.isSessionComplete,
+                    currentCard: state.currentCard,
+                    isTargetRevealed: state.isTargetRevealed,
+                    cardCount: state.cardCount
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                showSavedFeedback('Saved!');
+            } catch (err) {
+                console.warn('Could not save settings to localStorage:', err);
+            }
+        }
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+
+                if (['up', 'down', 'both'].includes(parsed.directionMode)) {
+                    state.directionMode = parsed.directionMode;
+                }
+                if (['single', 'diatonic', 'chromatic'].includes(parsed.keyMode)) {
+                    state.keyMode = parsed.keyMode;
+                }
+                if (parsed.selectedKey && MAJOR_KEYS[parsed.selectedKey]) {
+                    state.selectedKey = parsed.selectedKey;
+                }
+                if (['flat', 'sharp'].includes(parsed.accidentalDisplay)) {
+                    state.accidentalDisplay = parsed.accidentalDisplay;
+                }
+                if (Array.isArray(parsed.selectedIntervalIds)) {
+                    const validIds = new Set(ALL_INTERVALS.map(i => i.id));
+                    state.selectedIntervalIds = new Set(
+                        parsed.selectedIntervalIds.filter(id => validIds.has(id))
+                    );
+                }
+                if (typeof parsed.noRepeat === 'boolean') {
+                    state.noRepeat = parsed.noRepeat;
+                }
+                if (typeof parsed.timerEnabled === 'boolean') {
+                    state.timerEnabled = parsed.timerEnabled;
+                }
+                if (typeof parsed.timerDuration === 'number' && parsed.timerDuration >= 10 && parsed.timerDuration <= 60) {
+                    state.timerDuration = parsed.timerDuration;
+                    state.timeRemaining = parsed.timerDuration;
+                }
+
+                // Restore active session progress if present
+                if (typeof parsed.cardCount === 'number') {
+                    state.cardCount = parsed.cardCount;
+                }
+                if (Array.isArray(parsed.remainingDeck)) {
+                    state.remainingDeck = parsed.remainingDeck;
+                }
+                if (typeof parsed.totalDeckSize === 'number') {
+                    state.totalDeckSize = parsed.totalDeckSize;
+                }
+                if (typeof parsed.isSessionComplete === 'boolean') {
+                    state.isSessionComplete = parsed.isSessionComplete;
+                }
+                if (typeof parsed.isTargetRevealed === 'boolean') {
+                    state.isTargetRevealed = parsed.isTargetRevealed;
+                }
+                if (parsed.currentCard && parsed.currentCard.startNote && parsed.currentCard.interval) {
+                    state.currentCard = parsed.currentCard;
+                    return true;
+                }
+                return parsed.isSessionComplete === true;
+            } catch (err) {
+                console.warn('Could not load settings from localStorage:', err);
+                return false;
+            }
+        }
+
+        function resetAllSettings() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {
+                console.warn('Could not clear localStorage:', err);
+            }
+
+            state.directionMode = DEFAULT_SETTINGS.directionMode;
+            state.keyMode = DEFAULT_SETTINGS.keyMode;
+            state.selectedKey = DEFAULT_SETTINGS.selectedKey;
+            state.accidentalDisplay = DEFAULT_SETTINGS.accidentalDisplay;
+            state.selectedIntervalIds = new Set(DEFAULT_SETTINGS.selectedIntervalIds);
+            state.noRepeat = DEFAULT_SETTINGS.noRepeat;
+            state.timerEnabled = DEFAULT_SETTINGS.timerEnabled;
+            state.timerDuration = DEFAULT_SETTINGS.timerDuration;
+            state.timeRemaining = DEFAULT_SETTINGS.timerDuration;
+            state.cardCount = 0;
+            state.remainingDeck = [];
+            state.totalDeckSize = 0;
+            state.isSessionComplete = false;
+            state.currentCard = null;
+            state.isTargetRevealed = false;
+
+            syncControlsWithState();
+            renderIntervalsGrid();
+            updateKeyModeUI();
+            startNewSession();
+            showSavedFeedback('Reset to defaults!');
+        }
+
+        function syncControlsWithState() {
+            // Sync Direction Buttons
+            els.dirBtns.forEach(b => {
+                if (b.dataset.dir === state.directionMode) {
+                    b.className = 'dir-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bg-indigo-600 text-white shadow';
+                } else {
+                    b.className = 'dir-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-slate-400 hover:text-white';
+                }
+            });
+
+            // Sync Circle of Fifths Wheel
+            renderKeyWheel();
+
+            // Sync No Repeat & Timer Controls
+            els.noRepeatToggle.checked = state.noRepeat;
+            els.timerToggle.checked = state.timerEnabled;
+            els.timerDurationSelect.value = String(state.timerDuration);
+        }
+
+        // --- 3. WEB AUDIO API (STRICTLY COUNTDOWN BEEP ONLY) ---
+
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        /**
+         * Plays a clean, short digital metronome/countdown beep.
+         * Used exclusively for the 3-2-1 second timer warning.
+         */
+        function playCountdownBeep(isFinal = false) {
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                // Subtle pitch distinction on the last second if desired, crisp and non-musical
+                osc.frequency.setValueAtTime(isFinal ? 1046.5 : 880, audioCtx.currentTime);
+
+                gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.14);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch (err) {
+                console.warn('Audio beep skipped:', err);
+            }
+        }
+
+        // --- 4. DOM ELEMENTS ---
+
+        const els = {
+            // Status bar
+            statusModeBadge: document.getElementById('statusModeBadge'),
+            statusIntervalCount: document.getElementById('statusIntervalCount'),
+            sessionProgressBadge: document.getElementById('sessionProgressBadge'),
+            sessionProgressText: document.getElementById('sessionProgressText'),
+            // No Repeat & Timer
+            noRepeatToggle: document.getElementById('noRepeatToggle'),
+            timerToggle: document.getElementById('timerToggle'),
+            timerDurationSelect: document.getElementById('timerDurationSelect'),
+            timerDisplayWrapper: document.getElementById('timerDisplayWrapper'),
+            timerStartPauseBtn: document.getElementById('timerStartPauseBtn'),
+            timerStartPauseLabel: document.getElementById('timerStartPauseLabel'),
+            timerStopBtn: document.getElementById('timerStopBtn'),
+            timerCountdownText: document.getElementById('timerCountdownText'),
+            timerProgressContainer: document.getElementById('timerProgressContainer'),
+            timerProgressBar: document.getElementById('timerProgressBar'),
+            // Session Complete & Arena
+            sessionCompleteView: document.getElementById('sessionCompleteView'),
+            sessionCompleteSummary: document.getElementById('sessionCompleteSummary'),
+            restartSessionBtn: document.getElementById('restartSessionBtn'),
+            flashcardsArena: document.getElementById('flashcardsArena'),
+            primaryActionControls: document.getElementById('primaryActionControls'),
+            // Prompt Card
+            promptCardGlow: document.getElementById('promptCardGlow'),
+            cardCounterBadge: document.getElementById('cardCounterBadge'),
+            startNoteDisplay: document.getElementById('startNoteDisplay'),
+            directionArrowBox: document.getElementById('directionArrowBox'),
+            directionArrowIcon: document.getElementById('directionArrowIcon'),
+            directionLabel: document.getElementById('directionLabel'),
+            intervalShortDisplay: document.getElementById('intervalShortDisplay'),
+            intervalFullDisplay: document.getElementById('intervalFullDisplay'),
+            // Target Card
+            targetCard: document.getElementById('targetCard'),
+            revealStatusTag: document.getElementById('revealStatusTag'),
+            targetHiddenState: document.getElementById('targetHiddenState'),
+            targetRevealedState: document.getElementById('targetRevealedState'),
+            targetNoteDisplay: document.getElementById('targetNoteDisplay'),
+            targetEnharmonicDisplay: document.getElementById('targetEnharmonicDisplay'),
+            // Controls
+            revealToggleBtn: document.getElementById('revealToggleBtn'),
+            revealBtnText: document.getElementById('revealBtnText'),
+            nextCardBtn: document.getElementById('nextCardBtn'),
+            nextCardBtnText: document.getElementById('nextCardBtnText'),
+            // Settings
+            toggleSettingsBtn: document.getElementById('toggleSettingsBtn'),
+            settingsPanel: document.getElementById('settingsPanel'),
+            settingsSavedFeedback: document.getElementById('settingsSavedFeedback'),
+            resetAllBtn: document.getElementById('resetAllBtn'),
+            dirBtns: document.querySelectorAll('.dir-btn'),
+            keymodeBtns: document.querySelectorAll('.keymode-btn'),
+            keyModeDescription: document.getElementById('keyModeDescription'),
+            keyCenterWrapper: document.getElementById('keyCenterWrapper'),
+            selectedKeyPillLabel: document.getElementById('selectedKeyPillLabel'),
+            accidentalFlatBtn: document.getElementById('accidentalFlatBtn'),
+            accidentalSharpBtn: document.getElementById('accidentalSharpBtn'),
+            wheelCenterKeyTitle: document.getElementById('wheelCenterKeyTitle'),
+            circleOfFifthsNodes: document.getElementById('circleOfFifthsNodes'),
+            diatonicScalePreview: document.getElementById('diatonicScalePreview'),
+            intervalsGrid: document.getElementById('intervalsGrid'),
+            selectAllIntervalsBtn: document.getElementById('selectAllIntervalsBtn'),
+            selectBasicIntervalsBtn: document.getElementById('selectBasicIntervalsBtn'),
+            selectNoneIntervalsBtn: document.getElementById('selectNoneIntervalsBtn'),
+            noIntervalWarning: document.getElementById('noIntervalWarning')
+        };
+
+        // --- 5. FLASHCARD GENERATION ENGINE ---
+
+        function getRandomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function formatNoteName(pc, preferFlat = null) {
+            const noteObj = CHROMATIC_NOTES[((pc % 12) + 12) % 12];
+            if (noteObj.sharp === noteObj.flat) {
+                return { primary: noteObj.sharp, secondary: null };
+            }
+            if (preferFlat === true) {
+                return { primary: noteObj.flat, secondary: noteObj.sharp };
+            }
+            if (preferFlat === false) {
+                return { primary: noteObj.sharp, secondary: noteObj.flat };
+            }
+            // Randomize sharp or flat spelling in pure chromatic mode
+            const useFlat = Math.random() < 0.5;
+            return {
+                primary: useFlat ? noteObj.flat : noteObj.sharp,
+                secondary: useFlat ? noteObj.sharp : noteObj.flat
+            };
+        }
+
+        /**
+         * Builds the full pool of unique flashcard combinations for the current configuration.
+         */
+        function buildSessionDeck() {
+            const activeIntervals = ALL_INTERVALS.filter(i => state.selectedIntervalIds.has(i.id));
+            if (activeIntervals.length === 0) return [];
+
+            const directions = state.directionMode === 'both' ? ['up', 'down'] : [state.directionMode];
+            const deck = [];
+
+            if (state.keyMode === 'single') {
+                const keyData = MAJOR_KEYS[state.selectedKey];
+                const startNoteName = keyData.notes[0];
+                const startPc = keyData.pcs[0];
+
+                for (const dir of directions) {
+                    for (const interval of activeIntervals) {
+                        const delta = dir === 'up' ? interval.semitones : -interval.semitones;
+                        const targetPc = ((startPc + delta) % 12 + 12) % 12;
+                        const formatted = formatNoteName(targetPc, keyData.preferFlat);
+                        deck.push({
+                            startNote: startNoteName,
+                            direction: dir,
+                            interval,
+                            targetNote: formatted.primary,
+                            targetEnharmonic: formatted.secondary
+                        });
+                    }
+                }
+            } else if (state.keyMode === 'diatonic') {
+                const keyData = MAJOR_KEYS[state.selectedKey];
+
+                for (const dir of directions) {
+                    for (let degIdx = 0; degIdx < 7; degIdx++) {
+                        const rootPc = keyData.pcs[degIdx];
+                        const rootName = keyData.notes[degIdx];
+
+                        for (const interval of activeIntervals) {
+                            const stepDelta = dir === 'up' ? interval.steps : -interval.steps;
+                            const targetDegIdx = ((degIdx + stepDelta) % 7 + 7) % 7;
+                            const expectedTargetPc = keyData.pcs[targetDegIdx];
+
+                            const semiDelta = dir === 'up' ? interval.semitones : -interval.semitones;
+                            const actualTargetPc = ((rootPc + semiDelta) % 12 + 12) % 12;
+
+                            if (expectedTargetPc === actualTargetPc) {
+                                deck.push({
+                                    startNote: rootName,
+                                    direction: dir,
+                                    interval,
+                                    targetNote: keyData.notes[targetDegIdx],
+                                    targetEnharmonic: null
+                                });
+                            }
+                        }
+                    }
+                }
+
+                // Fallback if user selected only non-diatonic intervals (e.g., Tritone)
+                if (deck.length === 0) {
+                    for (const dir of directions) {
+                        for (let degIdx = 0; degIdx < 7; degIdx++) {
+                            const rootPc = keyData.pcs[degIdx];
+                            const rootName = keyData.notes[degIdx];
+                            for (const interval of activeIntervals) {
+                                const delta = dir === 'up' ? interval.semitones : -interval.semitones;
+                                const targetPc = ((rootPc + delta) % 12 + 12) % 12;
+                                const formatted = formatNoteName(targetPc, keyData.preferFlat);
+                                deck.push({
+                                    startNote: rootName,
+                                    direction: dir,
+                                    interval,
+                                    targetNote: formatted.primary,
+                                    targetEnharmonic: formatted.secondary
+                                });
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Chromatic: all 12 pitch classes x chosen directions x chosen intervals
+                for (const dir of directions) {
+                    for (let startPc = 0; startPc < 12; startPc++) {
+                        const useFlatRoot = Math.random() < 0.5;
+                        const rootFormatted = formatNoteName(startPc, useFlatRoot);
+                        for (const interval of activeIntervals) {
+                            const delta = dir === 'up' ? interval.semitones : -interval.semitones;
+                            const targetPc = ((startPc + delta) % 12 + 12) % 12;
+                            const targetFormatted = formatNoteName(targetPc, useFlatRoot);
+                            deck.push({
+                                startNote: rootFormatted.primary,
+                                direction: dir,
+                                interval,
+                                targetNote: targetFormatted.primary,
+                                targetEnharmonic: targetFormatted.secondary
+                            });
+                        }
+                    }
+                }
+            }
+
+            return shuffleArray(deck);
+        }
+
+        function setSessionCompleteUI(completed) {
+            state.isSessionComplete = completed;
+            if (completed) {
+                stopTimerLoop();
+                els.timerDisplayWrapper.classList.add('hidden');
+                els.timerDisplayWrapper.classList.remove('flex');
+                els.timerProgressContainer.classList.add('hidden');
+
+                els.flashcardsArena.classList.add('hidden');
+                els.primaryActionControls.classList.add('hidden');
+                els.sessionCompleteView.classList.remove('hidden');
+                els.sessionCompleteView.classList.add('flex');
+
+                els.sessionCompleteSummary.textContent = `You completed all ${state.totalDeckSize} unique interval combinations in this session without repeats.`;
+                lucide.createIcons();
+            } else {
+                els.sessionCompleteView.classList.add('hidden');
+                els.sessionCompleteView.classList.remove('flex');
+                els.flashcardsArena.classList.remove('hidden');
+                els.primaryActionControls.classList.remove('hidden');
+            }
+        }
+
+        function startNewSession() {
+            state.cardCount = 0;
+            state.isSessionComplete = false;
+            setSessionCompleteUI(false);
+
+            if (state.noRepeat) {
+                state.remainingDeck = buildSessionDeck();
+                state.totalDeckSize = state.remainingDeck.length;
+            } else {
+                state.remainingDeck = [];
+                state.totalDeckSize = 0;
+            }
+
+            generateNextCard();
+        }
+
+        function generateNextCard() {
+            const activeIntervals = ALL_INTERVALS.filter(i => state.selectedIntervalIds.has(i.id));
+            if (activeIntervals.length === 0) {
+                els.noIntervalWarning.classList.remove('hidden');
+                return;
+            }
+            els.noIntervalWarning.classList.add('hidden');
+
+            if (state.noRepeat) {
+                // If deck is exhausted, end the session
+                if (state.remainingDeck.length === 0) {
+                    setSessionCompleteUI(true);
+                    updateStatusBadges();
+                    saveSettings();
+                    return;
+                }
+
+                const nextCard = state.remainingDeck.pop();
+                state.cardCount++;
+                state.currentCard = nextCard;
+                state.isTargetRevealed = false;
+
+                renderCard();
+                updateStatusBadges();
+                saveSettings();
+                resetTimerCycle();
+                return;
+            }
+
+            // Standard infinite random mode
+            let direction = state.directionMode;
+            if (direction === 'both') {
+                direction = Math.random() < 0.5 ? 'up' : 'down';
+            }
+
+            let startNoteName = '';
+            let startPc = 0;
+            let chosenInterval = null;
+            let targetNoteName = '';
+            let targetEnharmonic = null;
+
+            if (state.keyMode === 'single') {
+                const keyData = MAJOR_KEYS[state.selectedKey];
+                startNoteName = keyData.notes[0];
+                startPc = keyData.pcs[0];
+                chosenInterval = getRandomItem(activeIntervals);
+
+                const delta = direction === 'up' ? chosenInterval.semitones : -chosenInterval.semitones;
+                const targetPc = ((startPc + delta) % 12 + 12) % 12;
+                const formatted = formatNoteName(targetPc, keyData.preferFlat);
+                targetNoteName = formatted.primary;
+                targetEnharmonic = formatted.secondary;
+
+            } else if (state.keyMode === 'diatonic') {
+                const keyData = MAJOR_KEYS[state.selectedKey];
+                const validCombos = [];
+
+                for (let degIdx = 0; degIdx < 7; degIdx++) {
+                    const rootPc = keyData.pcs[degIdx];
+                    const rootName = keyData.notes[degIdx];
+
+                    for (const interval of activeIntervals) {
+                        const stepDelta = direction === 'up' ? interval.steps : -interval.steps;
+                        const targetDegIdx = ((degIdx + stepDelta) % 7 + 7) % 7;
+                        const expectedTargetPc = keyData.pcs[targetDegIdx];
+
+                        const semiDelta = direction === 'up' ? interval.semitones : -interval.semitones;
+                        const actualTargetPc = ((rootPc + semiDelta) % 12 + 12) % 12;
+
+                        if (expectedTargetPc === actualTargetPc) {
+                            validCombos.push({
+                                rootName,
+                                rootPc,
+                                interval,
+                                targetName: keyData.notes[targetDegIdx]
+                            });
+                        }
+                    }
+                }
+
+                if (validCombos.length > 0) {
+                    const combo = getRandomItem(validCombos);
+                    startNoteName = combo.rootName;
+                    startPc = combo.rootPc;
+                    chosenInterval = combo.interval;
+                    targetNoteName = combo.targetName;
+                    targetEnharmonic = null;
+                } else {
+                    const degIdx = Math.floor(Math.random() * 7);
+                    startNoteName = keyData.notes[degIdx];
+                    startPc = keyData.pcs[degIdx];
+                    chosenInterval = getRandomItem(activeIntervals);
+                    const delta = direction === 'up' ? chosenInterval.semitones : -chosenInterval.semitones;
+                    const targetPc = ((startPc + delta) % 12 + 12) % 12;
+                    const formatted = formatNoteName(targetPc, keyData.preferFlat);
+                    targetNoteName = formatted.primary;
+                    targetEnharmonic = formatted.secondary;
+                }
+
+            } else {
+                startPc = Math.floor(Math.random() * 12);
+                const useFlatRoot = Math.random() < 0.5;
+                const rootFormatted = formatNoteName(startPc, useFlatRoot);
+                startNoteName = rootFormatted.primary;
+
+                chosenInterval = getRandomItem(activeIntervals);
+                const delta = direction === 'up' ? chosenInterval.semitones : -chosenInterval.semitones;
+                const targetPc = ((startPc + delta) % 12 + 12) % 12;
+                const targetFormatted = formatNoteName(targetPc, useFlatRoot);
+                targetNoteName = targetFormatted.primary;
+                targetEnharmonic = targetFormatted.secondary;
+            }
+
+            state.cardCount++;
+            state.currentCard = {
+                startNote: startNoteName,
+                direction,
+                interval: chosenInterval,
+                targetNote: targetNoteName,
+                targetEnharmonic
+            };
+            state.isTargetRevealed = false;
+
+            renderCard();
+            updateStatusBadges();
+            saveSettings();
+            resetTimerCycle();
+        }
+
+        // --- 6. RENDERING & UI UPDATES ---
+
+        function renderCard() {
+            const card = state.currentCard;
+            if (!card) return;
+
+            els.cardCounterBadge.textContent = state.noRepeat
+                ? `Card ${state.cardCount} of ${state.totalDeckSize}`
+                : `Card #${state.cardCount}`;
+
+            if (state.noRepeat && state.remainingDeck.length === 0) {
+                els.nextCardBtnText.textContent = 'Finish Session';
+            } else {
+                els.nextCardBtnText.textContent = 'Next Card';
+            }
+
+            els.startNoteDisplay.textContent = card.startNote;
+            els.intervalShortDisplay.textContent = card.interval.short;
+            els.intervalFullDisplay.textContent = `${card.interval.name} (${card.interval.semitones} semitones)`;
+
+            // Update Green Up Arrow vs Red Down Arrow
+            if (card.direction === 'up') {
+                els.promptCardGlow.className = 'absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400 opacity-90';
+                els.directionArrowBox.className = 'w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 transition-colors';
+                els.directionLabel.className = 'text-xs font-bold uppercase tracking-wider text-emerald-400';
+                els.directionLabel.textContent = 'Ascending (Up)';
+                els.directionArrowBox.innerHTML = `<i data-lucide="arrow-up" class="w-8 h-8 stroke-[3]"></i>`;
+            } else {
+                els.promptCardGlow.className = 'absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 to-red-400 opacity-90';
+                els.directionArrowBox.className = 'w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0 transition-colors';
+                els.directionLabel.className = 'text-xs font-bold uppercase tracking-wider text-rose-400';
+                els.directionLabel.textContent = 'Descending (Down)';
+                els.directionArrowBox.innerHTML = `<i data-lucide="arrow-down" class="w-8 h-8 stroke-[3]"></i>`;
+            }
+
+            // Target Note Data
+            els.targetNoteDisplay.textContent = card.targetNote;
+            if (card.targetEnharmonic && card.targetEnharmonic !== card.targetNote) {
+                els.targetEnharmonicDisplay.textContent = `Enharmonic: ${card.targetEnharmonic}`;
+                els.targetEnharmonicDisplay.classList.remove('hidden');
+            } else {
+                els.targetEnharmonicDisplay.classList.add('hidden');
+            }
+
+            renderTargetVisibility();
+            lucide.createIcons();
+        }
+
+        function renderTargetVisibility() {
+            if (state.isTargetRevealed) {
+                els.targetHiddenState.classList.add('hidden');
+                els.targetRevealedState.classList.remove('hidden');
+                els.targetRevealedState.classList.add('flex');
+
+                els.targetCard.classList.remove('border-dashed', 'border-slate-700');
+                els.targetCard.classList.add('border-solid', 'border-indigo-500/60', 'bg-slate-900');
+
+                els.revealStatusTag.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Revealed`;
+                els.revealStatusTag.className = 'text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-md flex items-center gap-1.5';
+                els.revealBtnText.textContent = 'Hide Target';
+            } else {
+                els.targetHiddenState.classList.remove('hidden');
+                els.targetRevealedState.classList.add('hidden');
+                els.targetRevealedState.classList.remove('flex');
+
+                els.targetCard.classList.add('border-dashed', 'border-slate-700');
+                els.targetCard.classList.remove('border-solid', 'border-indigo-500/60');
+
+                els.revealStatusTag.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i> Click to Reveal`;
+                els.revealStatusTag.className = 'text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-md flex items-center gap-1.5';
+                els.revealBtnText.textContent = 'Reveal Target';
+            }
+            lucide.createIcons();
+        }
+
+        function toggleTargetReveal() {
+            state.isTargetRevealed = !state.isTargetRevealed;
+            renderTargetVisibility();
+            saveSettings();
+        }
+
+        function renderIntervalsGrid() {
+            els.intervalsGrid.innerHTML = '';
+
+            const groups = [
+                { key: 'simple', title: 'Simple Intervals (Up to Octave)' },
+                { key: 'ext',    title: 'Compound & Jazz Extensions (9th – 13th)' }
+            ];
+
+            groups.forEach(group => {
+                const section = document.createElement('div');
+                section.className = 'flex flex-col gap-2.5';
+
+                const header = document.createElement('div');
+                header.className = 'text-[11px] font-bold uppercase tracking-widest text-slate-500';
+                header.textContent = group.title;
+                section.appendChild(header);
+
+                const pillsContainer = document.createElement('div');
+                pillsContainer.className = 'flex flex-wrap gap-2';
+
+                ALL_INTERVALS.filter(i => i.group === group.key).forEach(interval => {
+                    const isSelected = state.selectedIntervalIds.has(interval.id);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = `${interval.name} (${interval.semitones} semitones)`;
+                    btn.className = `px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide transition-all active:scale-95 flex items-center gap-1.5 border ${
+                        isSelected
+                            ? 'bg-indigo-600 border-indigo-400/70 text-white shadow-md shadow-indigo-600/25'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    }`;
+
+                    btn.innerHTML = `
+                        <span>${interval.short}</span>
+                        <span class="text-[10px] font-mono ${isSelected ? 'text-indigo-200' : 'text-slate-500'}">${interval.semitones}st</span>
+                    `;
+
+                    btn.addEventListener('click', () => {
+                        if (state.selectedIntervalIds.has(interval.id)) {
+                            state.selectedIntervalIds.delete(interval.id);
+                        } else {
+                            state.selectedIntervalIds.add(interval.id);
+                        }
+                        renderIntervalsGrid();
+                        updateStatusBadges();
+                        saveSettings();
+                        if (state.noRepeat) {
+                            startNewSession();
+                        }
+                    });
+
+                    pillsContainer.appendChild(btn);
+                });
+
+                section.appendChild(pillsContainer);
+                els.intervalsGrid.appendChild(section);
+            });
+        }
+
+        function renderKeyWheel() {
+            if (!els.circleOfFifthsNodes) return;
+            els.circleOfFifthsNodes.innerHTML = '';
+
+            // Update Flat / Sharp toggle styling
+            if (state.accidentalDisplay === 'flat') {
+                els.accidentalFlatBtn.className = 'w-7 h-7 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center bg-indigo-600 text-white shadow';
+                els.accidentalSharpBtn.className = 'w-7 h-7 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center text-slate-400 hover:text-white';
+            } else {
+                els.accidentalFlatBtn.className = 'w-7 h-7 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center text-slate-400 hover:text-white';
+                els.accidentalSharpBtn.className = 'w-7 h-7 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center bg-indigo-600 text-white shadow';
+            }
+
+            const activeKeyObj = MAJOR_KEYS[state.selectedKey];
+            els.selectedKeyPillLabel.textContent = activeKeyObj.notes[0];
+            els.wheelCenterKeyTitle.textContent = activeKeyObj.label;
+            els.diatonicScalePreview.textContent = activeKeyObj.notes.join(' · ');
+
+            const radiusPercent = 40.5; // radius inside the 256x256 wheel container
+
+            CIRCLE_OF_FIFTHS_SLOTS.forEach((slot, index) => {
+                // Angle starting at -90deg (12 o'clock) moving clockwise in 30deg increments
+                const angleRad = ((index * 30) - 90) * (Math.PI / 180);
+                const x = 50 + radiusPercent * Math.cos(angleRad);
+                const y = 50 + radiusPercent * Math.sin(angleRad);
+
+                const slotKey = state.accidentalDisplay === 'flat' ? slot.flatKey : slot.sharpKey;
+                const slotLabel = state.accidentalDisplay === 'flat' ? slot.flatLabel : slot.sharpLabel;
+                const isSelected = state.selectedKey === slotKey ||
+                    (slot.flatKey === 'Gb' && (state.selectedKey === 'Gb' || state.selectedKey === 'F#'));
+
+                const nodeBtn = document.createElement('button');
+                nodeBtn.type = 'button';
+                nodeBtn.style.left = `${x}%`;
+                nodeBtn.style.top = `${y}%`;
+                nodeBtn.textContent = slotLabel;
+                nodeBtn.title = MAJOR_KEYS[slotKey].label;
+                nodeBtn.className = `absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-xs font-extrabold transition-all flex items-center justify-center border ${
+                    isSelected
+                        ? 'bg-amber-500 border-amber-300 text-slate-950 scale-110 shadow-lg shadow-amber-500/30 z-20'
+                        : 'bg-slate-800/95 border-slate-700/90 text-slate-200 hover:bg-slate-700 hover:border-indigo-400 hover:text-white z-10'
+                }`;
+
+                nodeBtn.addEventListener('click', () => {
+                    state.selectedKey = slotKey;
+                    renderKeyWheel();
+                    updateStatusBadges();
+                    saveSettings();
+                    startNewSession();
+                });
+
+                els.circleOfFifthsNodes.appendChild(nodeBtn);
+            });
+        }
+
+        function updateStatusBadges() {
+            const count = state.selectedIntervalIds.size;
+            els.statusIntervalCount.textContent = `${count} Interval${count === 1 ? '' : 's'}`;
+
+            if (count === 0) {
+                els.noIntervalWarning.classList.remove('hidden');
+            } else {
+                els.noIntervalWarning.classList.add('hidden');
+            }
+
+            if (state.keyMode === 'single') {
+                els.statusModeBadge.textContent = `Single Key (${MAJOR_KEYS[state.selectedKey].notes[0]})`;
+            } else if (state.keyMode === 'diatonic') {
+                els.statusModeBadge.textContent = `Diatonic (${MAJOR_KEYS[state.selectedKey].label})`;
+            } else {
+                els.statusModeBadge.textContent = 'Chromatic Random';
+            }
+
+            if (state.noRepeat && state.totalDeckSize > 0) {
+                els.sessionProgressBadge.classList.remove('hidden');
+                els.sessionProgressBadge.classList.add('flex');
+                els.sessionProgressText.textContent = `${state.cardCount} / ${state.totalDeckSize}`;
+            } else {
+                els.sessionProgressBadge.classList.add('hidden');
+                els.sessionProgressBadge.classList.remove('flex');
+            }
+        }
+
+        function updateKeyModeUI() {
+            els.keymodeBtns.forEach(btn => {
+                const mode = btn.dataset.keymode;
+                if (mode === state.keyMode) {
+                    btn.className = 'keymode-btn py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow';
+                } else {
+                    btn.className = 'keymode-btn py-2.5 px-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
+                }
+            });
+
+            const keyData = MAJOR_KEYS[state.selectedKey];
+            els.diatonicScalePreview.textContent = keyData.notes.join(' · ');
+            renderKeyWheel();
+
+            if (state.keyMode === 'single') {
+                els.keyCenterWrapper.classList.remove('hidden');
+                els.keyModeDescription.textContent = 'Keeps the starting root note fixed on your selected key center while testing chosen intervals.';
+            } else if (state.keyMode === 'diatonic') {
+                els.keyCenterWrapper.classList.remove('hidden');
+                els.keyModeDescription.textContent = 'Randomizes starting notes within the selected major scale, keeping target notes strictly diatonic to that key.';
+            } else {
+                els.keyCenterWrapper.classList.add('hidden');
+                els.keyModeDescription.textContent = 'Randomizes across all 12 chromatic root notes and all selected interval qualities.';
+            }
+
+            updateStatusBadges();
+        }
+
+        // --- 7. AUTO-TIMER & 3-SECOND COUNTDOWN BEEP LOGIC ---
+
+        function updateTimerControlButtons() {
+            if (!els.timerStartPauseBtn || !els.timerStartPauseLabel) return;
+            if (state.timerRunning) {
+                els.timerStartPauseBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 transition-all active:scale-95';
+                els.timerStartPauseBtn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i><span>Pause</span>`;
+            } else {
+                const isPausedMidway = state.timeRemaining < state.timerDuration && state.timeRemaining > 0;
+                els.timerStartPauseBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 transition-all active:scale-95';
+                els.timerStartPauseBtn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i><span>${isPausedMidway ? 'Resume' : 'Start'}</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        function startTimerLoop() {
+            stopTimerIntervalOnly();
+            if (!state.timerEnabled) return;
+
+            ensureAudioContext();
+            state.timerRunning = true;
+            updateTimerControlButtons();
+
+            els.timerDisplayWrapper.classList.remove('hidden');
+            els.timerDisplayWrapper.classList.add('flex');
+            els.timerProgressContainer.classList.remove('hidden');
+
+            let lastTick = performance.now();
+
+            state.timerIntervalId = setInterval(() => {
+                const now = performance.now();
+                const dt = (now - lastTick) / 1000;
+                lastTick = now;
+
+                state.timeRemaining -= dt;
+
+                // Check 3-second countdown beep (at 3.0s, 2.0s, 1.0s remaining)
+                const ceilSec = Math.ceil(state.timeRemaining);
+                if (ceilSec <= 3 && ceilSec >= 1 && state.lastBeepedSecond !== ceilSec) {
+                    state.lastBeepedSecond = ceilSec;
+                    playCountdownBeep(ceilSec === 1);
+                }
+
+                if (state.timeRemaining <= 0) {
+                    // Auto-advance to next card
+                    generateNextCard();
+                    return;
+                }
+
+                updateTimerVisuals();
+            }, 50);
+        }
+
+        function stopTimerIntervalOnly() {
+            if (state.timerIntervalId) {
+                clearInterval(state.timerIntervalId);
+                state.timerIntervalId = null;
+            }
+        }
+
+        function pauseTimerLoop() {
+            stopTimerIntervalOnly();
+            state.timerRunning = false;
+            updateTimerControlButtons();
+            updateTimerVisuals();
+        }
+
+        function stopTimerLoop() {
+            stopTimerIntervalOnly();
+            state.timerRunning = false;
+            state.timeRemaining = state.timerDuration;
+            state.lastBeepedSecond = null;
+            updateTimerControlButtons();
+            updateTimerVisuals();
+        }
+
+        function resetTimerCycle() {
+            const wasRunning = state.timerRunning;
+            stopTimerIntervalOnly();
+            state.timeRemaining = state.timerDuration;
+            state.lastBeepedSecond = null;
+            updateTimerVisuals();
+
+            if (state.timerEnabled) {
+                els.timerDisplayWrapper.classList.remove('hidden');
+                els.timerDisplayWrapper.classList.add('flex');
+                els.timerProgressContainer.classList.remove('hidden');
+
+                if (wasRunning) {
+                    startTimerLoop();
+                } else {
+                    state.timerRunning = false;
+                    updateTimerControlButtons();
+                }
+            } else {
+                state.timerRunning = false;
+                updateTimerControlButtons();
+                els.timerDisplayWrapper.classList.add('hidden');
+                els.timerDisplayWrapper.classList.remove('flex');
+                els.timerProgressContainer.classList.add('hidden');
+            }
+        }
+
+        function updateTimerVisuals() {
+            const clamped = Math.max(0, state.timeRemaining);
+            els.timerCountdownText.textContent = `${clamped.toFixed(1)}s`;
+
+            const pct = (clamped / state.timerDuration) * 100;
+            els.timerProgressBar.style.width = `${pct}%`;
+
+            // Highlight countdown in amber/rose during the final 3 seconds
+            if (clamped <= 3) {
+                els.timerCountdownText.className = 'font-mono text-sm font-bold text-amber-400 animate-pulse';
+                els.timerProgressBar.className = 'h-full bg-amber-400 transition-all duration-75 ease-linear';
+            } else {
+                els.timerCountdownText.className = 'font-mono text-sm font-bold text-slate-200';
+                els.timerProgressBar.className = 'h-full bg-indigo-500 transition-all duration-75 ease-linear';
+            }
+        }
+
+        // --- 8. EVENT LISTENERS ---
+
+        // Target Card Click to Reveal
+        els.targetCard.addEventListener('click', toggleTargetReveal);
+        els.targetCard.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleTargetReveal();
+            }
+        });
+
+        // Control Buttons
+        els.revealToggleBtn.addEventListener('click', toggleTargetReveal);
+        els.nextCardBtn.addEventListener('click', generateNextCard);
+        els.restartSessionBtn.addEventListener('click', startNewSession);
+
+        // No Repeat Toggle
+        els.noRepeatToggle.addEventListener('change', (e) => {
+            state.noRepeat = e.target.checked;
+            saveSettings();
+            startNewSession();
+        });
+
+        // Direction Buttons
+        els.dirBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.directionMode = btn.dataset.dir;
+                syncControlsWithState();
+                saveSettings();
+                startNewSession();
+            });
+        });
+
+        // Key Mode Buttons
+        els.keymodeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.keyMode = btn.dataset.keymode;
+                updateKeyModeUI();
+                saveSettings();
+                startNewSession();
+            });
+        });
+
+        // Circle of Fifths Accidental Toggle (♭ / ♯)
+        els.accidentalFlatBtn.addEventListener('click', () => {
+            state.accidentalDisplay = 'flat';
+            if (state.selectedKey === 'F#') state.selectedKey = 'Gb';
+            renderKeyWheel();
+            updateStatusBadges();
+            saveSettings();
+        });
+
+        els.accidentalSharpBtn.addEventListener('click', () => {
+            state.accidentalDisplay = 'sharp';
+            if (state.selectedKey === 'Gb') state.selectedKey = 'F#';
+            renderKeyWheel();
+            updateStatusBadges();
+            saveSettings();
+        });
+
+        // Interval Bulk Presets
+        els.selectAllIntervalsBtn.addEventListener('click', () => {
+            state.selectedIntervalIds = new Set(ALL_INTERVALS.map(i => i.id));
+            renderIntervalsGrid();
+            updateStatusBadges();
+            saveSettings();
+            if (state.noRepeat) startNewSession();
+        });
+
+        els.selectBasicIntervalsBtn.addEventListener('click', () => {
+            state.selectedIntervalIds = new Set(ALL_INTERVALS.filter(i => i.group === 'simple').map(i => i.id));
+            renderIntervalsGrid();
+            updateStatusBadges();
+            saveSettings();
+            if (state.noRepeat) startNewSession();
+        });
+
+        els.selectNoneIntervalsBtn.addEventListener('click', () => {
+            state.selectedIntervalIds.clear();
+            renderIntervalsGrid();
+            updateStatusBadges();
+            saveSettings();
+        });
+
+        // Reset Everything Button
+        els.resetAllBtn.addEventListener('click', resetAllSettings);
+
+        // Timer Controls
+        els.timerToggle.addEventListener('change', (e) => {
+            state.timerEnabled = e.target.checked;
+            state.timerRunning = false; // Never auto-start when toggling on
+            saveSettings();
+            if (!state.isSessionComplete) {
+                resetTimerCycle();
+            }
+        });
+
+        els.timerStartPauseBtn.addEventListener('click', () => {
+            if (!state.timerEnabled || state.isSessionComplete) return;
+            if (state.timerRunning) {
+                pauseTimerLoop();
+            } else {
+                startTimerLoop();
+            }
+        });
+
+        els.timerStopBtn.addEventListener('click', () => {
+            if (!state.timerEnabled) return;
+            stopTimerLoop();
+        });
+
+        els.timerDurationSelect.addEventListener('change', (e) => {
+            state.timerDuration = parseInt(e.target.value, 10);
+            saveSettings();
+            if (!state.isSessionComplete) {
+                resetTimerCycle();
+            }
+        });
+
+        // Settings Panel Smooth Scroll / Toggle
+        els.toggleSettingsBtn.addEventListener('click', () => {
+            els.settingsPanel.classList.toggle('hidden');
+            if (!els.settingsPanel.classList.contains('hidden')) {
+                els.settingsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+
+        // Keyboard Shortcuts (Space to reveal, Right Arrow for next card)
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            if (state.isSessionComplete) return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                toggleTargetReveal();
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                generateNextCard();
+            }
+        });
+
+        // --- 9. INITIALIZATION ---
+        const hasRestoredSession = loadSettings();
+        syncControlsWithState();
+        renderIntervalsGrid();
+        updateKeyModeUI();
+
+        if (hasRestoredSession) {
+            if (state.isSessionComplete) {
+                setSessionCompleteUI(true);
+                updateStatusBadges();
+            } else if (state.currentCard) {
+                setSessionCompleteUI(false);
+                renderCard();
+                updateStatusBadges();
+                resetTimerCycle();
+            } else {
+                startNewSession();
+            }
+        } else {
+            startNewSession();
+        }
+    </script>
+</body>
+</html>

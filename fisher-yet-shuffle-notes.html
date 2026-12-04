@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoteDeck — Musical Note Flashcards</title>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0f1115',
+            surface: '#181b21',
+            surfaceHover: '#1f232b',
+            borderSubtle: '#272b36',
+            ivory: '#f4f4f0',
+            mutedText: '#8e95a5',
+            accent: '#eab308', // Warm amber/gold musical accent
+            accentSoft: 'rgba(234, 179, 8, 0.14)',
+          },
+          animation: {
+            'card-enter': 'cardEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            'pulse-soft': 'pulseSoft 2s infinite',
+          },
+          keyframes: {
+            cardEnter: {
+              '0%': { opacity: '0', transform: 'translateY(10px) scale(0.985)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.55' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbar & touch optimizations */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0f1115;
+      color: #f4f4f0;
+      user-select: none;
+    }
+    .kbd-key {
+      box-shadow: 0 2px 0 #272b36;
+    }
+    /* Smooth progress bar fill */
+    #progress-bar-fill {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-obsidian text-ivory font-sans antialiased selection:bg-accent selection:text-obsidian">
+
+  <!-- Top Navigation / Header -->
+  <header class="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-surface border border-borderSubtle flex items-center justify-center text-accent shadow-sm">
+          <!-- Eighth note SVG icon -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-ivory leading-none">NoteDeck</h1>
+          <p id="session-meta" class="text-[11px] text-mutedText mt-1 font-mono">Session active</p>
+        </div>
+      </div>
+
+      <!-- Mobile-visible Safe Reset Button -->
+      <button
+        id="reset-btn-mobile"
+        type="button"
+        class="sm:hidden px-3 py-1.5 rounded-lg text-xs font-medium bg-surface hover:bg-surfaceHover border border-borderSubtle text-mutedText hover:text-ivory transition-colors"
+      >
+        Reset
+      </button>
+    </div>
+
+    <!-- Deck Mode Selector & Desktop Reset -->
+    <div class="flex items-center justify-between sm:justify-end gap-2">
+      <div class="relative flex-1 sm:flex-initial">
+        <label for="deck-mode-select" class="sr-only">Deck Mode</label>
+        <select
+          id="deck-mode-select"
+          class="w-full sm:w-auto appearance-none bg-surface hover:bg-surfaceHover border border-borderSubtle text-ivory text-xs font-medium rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-accent/60 transition-colors cursor-pointer"
+        >
+          <option value="chromatic">12 Chromatic (C♯ / D♭)</option>
+          <option value="naturals">7 Natural Notes (C – B)</option>
+          <option value="enharmonic">17 Separate (♯ &amp; ♭)</option>
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-mutedText">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+
+      <button
+        id="reset-btn-desktop"
+        type="button"
+        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-surface hover:bg-surfaceHover border border-borderSubtle text-mutedText hover:text-ivory transition-all"
+        title="Reset current session"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span id="reset-btn-label">Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="w-full max-w-2xl mx-auto px-4 sm:px-6 flex-1 flex flex-col justify-center py-4">
+    
+    <!-- Progress Header & Bar -->
+    <div id="progress-section" class="mb-4">
+      <div class="flex items-center justify-between text-xs font-mono text-mutedText mb-2">
+        <span id="progress-text">Card 1 of 12</span>
+        <span id="remaining-text">11 remaining</span>
+      </div>
+      <div class="w-full h-1.5 bg-surface rounded-full overflow-hidden border border-borderSubtle/60">
+        <div id="progress-bar-fill" class="h-full bg-accent rounded-full" style="width: 8.33%;"></div>
+      </div>
+    </div>
+
+    <!-- ACTIVE FLASHCARD VIEW -->
+    <section id="active-card-view" class="w-full">
+      <div
+        id="flashcard"
+        role="button"
+        tabindex="0"
+        aria-label="Musical note flashcard. Press Space or click to advance to next note."
+        class="group relative w-full min-h-[290px] sm:min-h-[340px] bg-surface hover:bg-surfaceHover/90 border border-borderSubtle hover:border-borderSubtle/90 rounded-2xl shadow-2xl shadow-black/40 flex flex-col items-center justify-between p-6 sm:p-8 cursor-pointer transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent/40"
+      >
+        <!-- Top Row Inside Card: Subtle Badge & Audio Reference Button -->
+        <div class="w-full flex items-center justify-between">
+          <span id="card-type-badge" class="text-[11px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md bg-obsidian/70 text-mutedText border border-borderSubtle/60">
+            Natural
+          </span>
+
+          <button
+            id="play-tone-btn"
+            type="button"
+            aria-label="Play reference tone"
+            title="Hear reference pitch (Key: P)"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-obsidian/80 hover:bg-obsidian text-mutedText hover:text-accent border border-borderSubtle/70 transition-colors"
+          >
+            <svg id="speaker-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <span>Pitch</span>
+          </button>
+        </div>
+
+        <!-- Center Note Display -->
+        <div id="note-display-wrapper" class="my-auto py-6 flex flex-col items-center justify-center text-center">
+          <div
+            id="note-primary"
+            class="text-6xl sm:text-8xl font-bold tracking-tight text-ivory leading-none"
+          >
+            C
+          </div>
+          <div
+            id="note-secondary"
+            class="mt-3 text-sm sm:text-base font-medium text-mutedText tracking-wide min-h-[1.5rem]"
+          >
+            <!-- Enharmonic subtitle or interval hint -->
+          </div>
+        </div>
+
+        <!-- Bottom Hint Inside Card -->
+        <div class="w-full flex items-center justify-center">
+          <span class="text-xs text-mutedText/70 group-hover:text-mutedText transition-colors">
+            Tap card or press <span class="text-ivory/80 font-medium">Space</span> for next note
+          </span>
+        </div>
+      </div>
+
+      <!-- Primary Action Button (Great for mobile & mouse clarity) -->
+      <div class="mt-5 flex items-center gap-3">
+        <button
+          id="next-btn"
+          type="button"
+          class="w-full py-3.5 px-6 rounded-xl bg-ivory hover:bg-white active:scale-[0.99] text-obsidian font-semibold text-sm sm:text-base shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span id="next-btn-text">Next Note</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SESSION COMPLETE VIEW (Hidden until all notes are exhausted) -->
+    <section
+      id="complete-view"
+      class="hidden w-full bg-surface border border-borderSubtle rounded-2xl p-6 sm:p-10 text-center shadow-2xl shadow-black/40 animate-card-enter"
+    >
+      <div class="w-12 h-12 rounded-2xl bg-accentSoft border border-accent/30 text-accent flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
+
+      <h2 class="text-2xl sm:text-3xl font-bold text-ivory tracking-tight">Deck Complete</h2>
+      <p id="complete-summary-text" class="text-sm text-mutedText mt-2 max-w-md mx-auto">
+        You practiced all 12 notes with zero repeats. Ready for a freshly shuffled run?
+      </p>
+
+      <!-- Recap Pills of the Session Order -->
+      <div class="mt-6 pt-5 border-t border-borderSubtle/70">
+        <p class="text-[11px] font-mono uppercase tracking-wider text-mutedText mb-3">Session Order Recap</p>
+        <div id="completed-notes-pills" class="flex flex-wrap items-center justify-center gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="mt-8">
+        <button
+          id="restart-session-btn"
+          type="button"
+          class="w-full sm:w-auto min-w-[220px] py-3.5 px-7 rounded-xl bg-accent hover:bg-yellow-400 active:scale-[0.99] text-obsidian font-semibold text-sm sm:text-base shadow-lg shadow-accent/10 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Start New Shuffled Deck</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible / Subtle Seen Notes Tracker -->
+    <div id="seen-tracker-container" class="mt-6">
+      <div class="flex items-center justify-between mb-2">
+        <button
+          id="toggle-history-btn"
+          type="button"
+          class="text-xs text-mutedText hover:text-ivory transition-colors inline-flex items-center gap-1.5"
+        >
+          <svg id="history-chevron" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          <span>Completed in this session (<span id="seen-count">0</span>)</span>
+        </button>
+        <span id="saved-badge" class="text-[11px] font-mono text-mutedText/70 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80 inline-block"></span>
+          Saved locally
+        </span>
+      </div>
+      <div id="seen-pills-drawer" class="hidden flex-wrap gap-1.5 pt-1">
+        <!-- Previously seen notes in current deck appear here -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Subtle Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-surface border border-borderSubtle text-xs font-medium text-ivory shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+  >
+    Session reset
+  </div>
+
+  <!-- Footer Keyboard Shortcut Hints -->
+  <footer class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-4 border-t border-borderSubtle/40 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-mutedText">
+    <div class="flex items-center gap-1.5">
+      <kbd class="kbd-key px-2 py-0.5 text-[11px] font-mono bg-surface border border-borderSubtle rounded text-ivory">Space</kbd>
+      <span>Next note</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <kbd class="kbd-key px-2 py-0.5 text-[11px] font-mono bg-surface border border-borderSubtle rounded text-ivory">P</kbd>
+      <span>Hear pitch</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <kbd class="kbd-key px-2 py-0.5 text-[11px] font-mono bg-surface border border-borderSubtle rounded text-ivory">R</kbd>
+      <span>Reset deck</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * NoteDeck — Persistent Musical Note Randomizer
+     * Stores full shuffled queue, index, mode, and timestamps in localStorage
+     * so multi-day practice on a single note resumes seamlessly.
+     */
+
+    const STORAGE_KEY = 'notedeck_session_v1';
+
+    // Note definitions with frequency (4th octave, A4 = 440Hz) for optional audio reference
+    const DECKS = {
+      chromatic: [
+        { id: 'C', primary: 'C', secondary: 'Natural', type: 'Natural', freq: 261.63 },
+        { id: 'CsDb', primary: 'C♯ / D♭', secondary: 'Enharmonic', type: 'Accidental', freq: 277.18 },
+        { id: 'D', primary: 'D', secondary: 'Natural', type: 'Natural', freq: 293.66 },
+        { id: 'DsEb', primary: 'D♯ / E♭', secondary: 'Enharmonic', type: 'Accidental', freq: 311.13 },
+        { id: 'E', primary: 'E', secondary: 'Natural', type: 'Natural', freq: 329.63 },
+        { id: 'F', primary: 'F', secondary: 'Natural', type: 'Natural', freq: 349.23 },
+        { id: 'FsGb', primary: 'F♯ / G♭', secondary: 'Enharmonic', type: 'Accidental', freq: 369.99 },
+        { id: 'G', primary: 'G', secondary: 'Natural', type: 'Natural', freq: 392.00 },
+        { id: 'GsAb', primary: 'G♯ / A♭', secondary: 'Enharmonic', type: 'Accidental', freq: 415.30 },
+        { id: 'A', primary: 'A', secondary: 'Natural', type: 'Natural', freq: 440.00 },
+        { id: 'AsBb', primary: 'A♯ / B♭', secondary: 'Enharmonic', type: 'Accidental', freq: 466.16 },
+        { id: 'B', primary: 'B', secondary: 'Natural', type: 'Natural', freq: 493.88 },
+      ],
+      naturals: [
+        { id: 'C', primary: 'C', secondary: 'Natural', type: 'Natural', freq: 261.63 },
+        { id: 'D', primary: 'D', secondary: 'Natural', type: 'Natural', freq: 293.66 },
+        { id: 'E', primary: 'E', secondary: 'Natural', type: 'Natural', freq: 329.63 },
+        { id: 'F', primary: 'F', secondary: 'Natural', type: 'Natural', freq: 349.23 },
+        { id: 'G', primary: 'G', secondary: 'Natural', type: 'Natural', freq: 392.00 },
+        { id: 'A', primary: 'A', secondary: 'Natural', type: 'Natural', freq: 440.00 },
+        { id: 'B', primary: 'B', secondary: 'Natural', type: 'Natural', freq: 493.88 },
+      ],
+      enharmonic: [
+        { id: 'C', primary: 'C', secondary: 'Natural', type: 'Natural', freq: 261.63 },
+        { id: 'Cs', primary: 'C♯', secondary: 'Enharmonic: D♭', type: 'Sharp', freq: 277.18 },
+        { id: 'Db', primary: 'D♭', secondary: 'Enharmonic: C♯', type: 'Flat', freq: 277.18 },
+        { id: 'D', primary: 'D', secondary: 'Natural', type: 'Natural', freq: 293.66 },
+        { id: 'Ds', primary: 'D♯', secondary: 'Enharmonic: E♭', type: 'Sharp', freq: 311.13 },
+        { id: 'Eb', primary: 'E♭', secondary: 'Enharmonic: D♯', type: 'Flat', freq: 311.13 },
+        { id: 'E', primary: 'E', secondary: 'Natural', type: 'Natural', freq: 329.63 },
+        { id: 'F', primary: 'F', secondary: 'Natural', type: 'Natural', freq: 349.23 },
+        { id: 'Fs', primary: 'F♯', secondary: 'Enharmonic: G♭', type: 'Sharp', freq: 369.99 },
+        { id: 'Gb', primary: 'G♭', secondary: 'Enharmonic: F♯', type: 'Flat', freq: 369.99 },
+        { id: 'G', primary: 'G', secondary: 'Natural', type: 'Natural', freq: 392.00 },
+        { id: 'Gs', primary: 'G♯', secondary: 'Enharmonic: A♭', type: 'Sharp', freq: 415.30 },
+        { id: 'Ab', primary: 'A♭', secondary: 'Enharmonic: G♯', type: 'Flat', freq: 415.30 },
+        { id: 'A', primary: 'A', secondary: 'Natural', type: 'Natural', freq: 440.00 },
+        { id: 'As', primary: 'A♯', secondary: 'Enharmonic: B♭', type: 'Sharp', freq: 466.16 },
+        { id: 'Bb', primary: 'B♭', secondary: 'Enharmonic: A♯', type: 'Flat', freq: 466.16 },
+        { id: 'B', primary: 'B', secondary: 'Natural', type: 'Natural', freq: 493.88 },
+      ],
+    };
+
+    // Application State
+    let state = {
+      mode: 'chromatic',
+      deck: [],
+      currentIndex: 0,
+      completed: false,
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    // UI transient state
+    let resetConfirmTimeout = null;
+    let isConfirmingReset = false;
+    let historyExpanded = false;
+    let audioCtx = null;
+
+    // DOM Elements
+    const el = {
+      deckModeSelect: document.getElementById('deck-mode-select'),
+      sessionMeta: document.getElementById('session-meta'),
+      resetBtnDesktop: document.getElementById('reset-btn-desktop'),
+      resetBtnLabel: document.getElementById('reset-btn-label'),
+      resetBtnMobile: document.getElementById('reset-btn-mobile'),
+      progressSection: document.getElementById('progress-section'),
+      progressText: document.getElementById('progress-text'),
+      remainingText: document.getElementById('remaining-text'),
+      progressBarFill: document.getElementById('progress-bar-fill'),
+      activeCardView: document.getElementById('active-card-view'),
+      flashcard: document.getElementById('flashcard'),
+      cardTypeBadge: document.getElementById('card-type-badge'),
+      playToneBtn: document.getElementById('play-tone-btn'),
+      noteDisplayWrapper: document.getElementById('note-display-wrapper'),
+      notePrimary: document.getElementById('note-primary'),
+      noteSecondary: document.getElementById('note-secondary'),
+      nextBtn: document.getElementById('next-btn'),
+      nextBtnText: document.getElementById('next-btn-text'),
+      completeView: document.getElementById('complete-view'),
+      completeSummaryText: document.getElementById('complete-summary-text'),
+      completedNotesPills: document.getElementById('completed-notes-pills'),
+      restartSessionBtn: document.getElementById('restart-session-btn'),
+      seenTrackerContainer: document.getElementById('seen-tracker-container'),
+      toggleHistoryBtn: document.getElementById('toggle-history-btn'),
+      historyChevron: document.getElementById('history-chevron'),
+      seenCount: document.getElementById('seen-count'),
+      seenPillsDrawer: document.getElementById('seen-pills-drawer'),
+      toast: document.getElementById('toast'),
+    };
+
+    /**
+     * Fisher-Yates unbiased shuffle
+     */
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Persist state to localStorage safely
+     */
+    function saveState() {
+      try {
+        state.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save session to localStorage:', err);
+      }
+    }
+
+    /**
+     * Load state from localStorage or initialize a fresh session
+     */
+    function loadOrInitState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (
+            parsed &&
+            DECKS[parsed.mode] &&
+            Array.isArray(parsed.deck) &&
+            parsed.deck.length > 0 &&
+            typeof parsed.currentIndex === 'number'
+          ) {
+            state = parsed;
+            return true; // Restored existing session
+          }
+        }
+      } catch (err) {
+        console.warn('Error reading saved session, starting fresh:', err);
+      }
+      startNewSession('chromatic', false);
+      return false;
+    }
+
+    /**
+     * Create a brand new shuffled session
+     */
+    function startNewSession(mode = state.mode, notify = true) {
+      const sourceDeck = DECKS[mode] || DECKS.chromatic;
+      state = {
+        mode,
+        deck: shuffleArray(sourceDeck),
+        currentIndex: 0,
+        completed: false,
+        startedAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      saveState();
+      clearResetConfirmation();
+      render(true);
+      if (notify) {
+        showToast('New shuffled deck ready');
+      }
+    }
+
+    /**
+     * Advance to the next note in the shuffled deck
+     */
+    function advanceNote() {
+      if (state.completed) return;
+
+      clearResetConfirmation();
+
+      if (state.currentIndex + 1 < state.deck.length) {
+        state.currentIndex += 1;
+        saveState();
+        render(true);
+      } else {
+        // Exhausted all notes in the deck
+        state.completed = true;
+        saveState();
+        render(false);
+      }
+    }
+
+    /**
+     * Format relative/readable start date for multi-day awareness
+     */
+    function formatSessionDate(timestamp) {
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+      const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (diffDays === 0 && date.getDate() === now.getDate()) {
+        return `Started today at ${timeStr}`;
+      } else if (diffDays <= 1) {
+        return `Started yesterday at ${timeStr}`;
+      } else {
+        const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        return `Started ${dateStr} (${diffDays}d ago)`;
+      }
+    }
+
+    /**
+     * Render the entire UI based on current state
+     */
+    function render(animateCard = false) {
+      el.deckModeSelect.value = state.mode;
+      el.sessionMeta.textContent = formatSessionDate(state.startedAt);
+
+      const total = state.deck.length;
+
+      if (state.completed) {
+        // Show Complete Screen
+        el.progressSection.classList.add('hidden');
+        el.activeCardView.classList.add('hidden');
+        el.seenTrackerContainer.classList.add('hidden');
+        el.completeView.classList.remove('hidden');
+
+        el.completeSummaryText.textContent = `You practiced all ${total} notes in this deck with zero repeats.`;
+
+        // Render recap pills in exact order practiced
+        el.completedNotesPills.innerHTML = '';
+        state.deck.forEach((note, idx) => {
+          const pill = document.createElement('span');
+          pill.className =
+            'px-2.5 py-1 rounded-md text-xs font-mono bg-obsidian border border-borderSubtle text-ivory/90';
+          pill.textContent = `${idx + 1}. ${note.primary}`;
+          el.completedNotesPills.appendChild(pill);
+        });
+      } else {
+        // Show Active Flashcard Screen
+        el.completeView.classList.add('hidden');
+        el.progressSection.classList.remove('hidden');
+        el.activeCardView.classList.remove('hidden');
+        el.seenTrackerContainer.classList.remove('hidden');
+
+        const currentCard = state.deck[state.currentIndex];
+        const cardNumber = state.currentIndex + 1;
+        const remaining = total - cardNumber;
+        const progressPercent = (cardNumber / total) * 100;
+
+        el.progressText.textContent = `Card ${cardNumber} of ${total}`;
+        el.remainingText.textContent =
+          remaining === 0 ? 'Last card in deck' : `${remaining} remaining`;
+        el.progressBarFill.style.width = `${progressPercent}%`;
+
+        // Update Card Content
+        el.notePrimary.textContent = currentCard.primary;
+        el.noteSecondary.textContent = currentCard.secondary;
+        el.cardTypeBadge.textContent = currentCard.type;
+
+        // Adjust font size slightly for dual enharmonic names (e.g., "C♯ / D♭")
+        if (currentCard.primary.length > 3) {
+          el.notePrimary.className =
+            'text-5xl sm:text-7xl font-bold tracking-tight text-ivory leading-none';
+        } else {
+          el.notePrimary.className =
+            'text-7xl sm:text-8xl font-bold tracking-tight text-ivory leading-none';
+        }
+
+        // Update CTA button text on final card
+        el.nextBtnText.textContent = remaining === 0 ? 'Finish Deck' : 'Next Note';
+
+        // Trigger subtle entrance animation on card change
+        if (animateCard) {
+          el.noteDisplayWrapper.classList.remove('animate-card-enter');
+          void el.noteDisplayWrapper.offsetWidth; // Force reflow
+          el.noteDisplayWrapper.classList.add('animate-card-enter');
+        }
+
+        // Update Completed History Drawer
+        const seenNotes = state.deck.slice(0, state.currentIndex);
+        el.seenCount.textContent = seenNotes.length;
+        el.seenPillsDrawer.innerHTML = '';
+
+        if (seenNotes.length === 0) {
+          const emptyMsg = document.createElement('span');
+          emptyMsg.className = 'text-xs text-mutedText/60 italic';
+          emptyMsg.textContent = 'No cards completed yet.';
+          el.seenPillsDrawer.appendChild(emptyMsg);
+        } else {
+          seenNotes.forEach((n) => {
+            const chip = document.createElement('span');
+            chip.className =
+              'px-2 py-0.5 rounded text-xs font-mono bg-surface border border-borderSubtle text-mutedText';
+            chip.textContent = n.primary;
+            el.seenPillsDrawer.appendChild(chip);
+          });
+        }
+      }
+    }
+
+    /**
+     * Two-step Safe Reset handler to prevent accidental loss of multi-day progress
+     */
+    function handleResetClick() {
+      if (!isConfirmingReset) {
+        isConfirmingReset = true;
+        el.resetBtnLabel.textContent = 'Confirm Reset?';
+        el.resetBtnDesktop.classList.add('border-amber-500/60', 'text-accent');
+        el.resetBtnMobile.textContent = 'Confirm?';
+        el.resetBtnMobile.classList.add('border-amber-500/60', 'text-accent');
+
+        resetConfirmTimeout = setTimeout(() => {
+          clearResetConfirmation();
+        }, 3000);
+      } else {
+        startNewSession(state.mode, true);
+      }
+    }
+
+    function clearResetConfirmation() {
+      isConfirmingReset = false;
+      if (resetConfirmTimeout) {
+        clearTimeout(resetConfirmTimeout);
+        resetConfirmTimeout = null;
+      }
+      el.resetBtnLabel.textContent = 'Reset';
+      el.resetBtnDesktop.classList.remove('border-amber-500/60', 'text-accent');
+      el.resetBtnMobile.textContent = 'Reset';
+      el.resetBtnMobile.classList.remove('border-amber-500/60', 'text-accent');
+    }
+
+    /**
+     * Play a warm, gentle sine/triangle synth tone for the current note
+     */
+    function playCurrentNotePitch(e) {
+      if (e) e.stopPropagation(); // Don't trigger card advance when clicking Pitch button
+      if (state.completed) return;
+
+      const currentCard = state.deck[state.currentIndex];
+      if (!currentCard || !currentCard.freq) return;
+
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(currentCard.freq, now);
+
+        // Smooth musical envelope
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 1.15);
+
+        // Subtle visual feedback on Pitch button
+        el.playToneBtn.classList.add('text-accent', 'border-accent/50');
+        setTimeout(() => {
+          el.playToneBtn.classList.remove('text-accent', 'border-accent/50');
+        }, 350);
+      } catch (err) {
+        console.warn('Web Audio playback unavailable:', err);
+      }
+    }
+
+    /**
+     * Show brief non-intrusive toast message
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.remove('opacity-0');
+      el.toast.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.remove('opacity-100');
+        el.toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Event Listeners
+    el.flashcard.addEventListener('click', () => {
+      advanceNote();
+    });
+
+    el.nextBtn.addEventListener('click', () => {
+      advanceNote();
+    });
+
+    el.restartSessionBtn.addEventListener('click', () => {
+      startNewSession(state.mode, true);
+    });
+
+    el.playToneBtn.addEventListener('click', playCurrentNotePitch);
+
+    el.resetBtnDesktop.addEventListener('click', handleResetClick);
+    el.resetBtnMobile.addEventListener('click', handleResetClick);
+
+    el.deckModeSelect.addEventListener('change', (e) => {
+      const newMode = e.target.value;
+      startNewSession(newMode, true);
+      e.target.blur(); // Prevent Spacebar from reopening select dropdown
+    });
+
+    el.toggleHistoryBtn.addEventListener('click', () => {
+      historyExpanded = !historyExpanded;
+      if (historyExpanded) {
+        el.seenPillsDrawer.classList.remove('hidden');
+        el.seenPillsDrawer.classList.add('flex');
+        el.historyChevron.classList.add('rotate-90');
+      } else {
+        el.seenPillsDrawer.classList.add('hidden');
+        el.seenPillsDrawer.classList.remove('flex');
+        el.historyChevron.classList.remove('rotate-90');
+      }
+    });
+
+    // Global Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      // Ignore if modifier keys are held
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault(); // Prevent page scroll or accidental double-click on focused buttons
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+        if (!state.completed) {
+          advanceNote();
+        }
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        playCurrentNotePitch();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleResetClick();
+      }
+    });
+
+    // Initialize Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      const wasRestored = loadOrInitState();
+      render(false);
+      if (wasRestored && state.currentIndex > 0) {
+        showToast(`Session restored • Card ${state.currentIndex + 1} of ${state.deck.length}`);
+      }
+    });
+  </script>
+</body>
+</html>
