@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modal Mapper — The Composer's Mindset (Romantic &amp; Nostalgic Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0e14',
+            panel: '#121722',
+            panelLight: '#181f2e',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273145;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4966;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.55)); }
+      50% { filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.9)); }
+    }
+    .home-glow {
+      animation: pulseGlow 3.2s infinite ease-in-out;
+    }
+    .piano-white {
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .piano-white:active, .piano-white.active-note {
+      transform: translateY(2px);
+    }
+    .piano-black {
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .piano-black:active, .piano-black.active-note {
+      transform: translateY(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#0b0e14] text-slate-200 selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top Header Bar -->
+  <header class="shrink-0 border-b border-slate-800/80 bg-[#0e131d]/95 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/5 border border-amber-500/40 flex items-center justify-center shadow-inner">
+        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9" stroke-opacity="0.4"/>
+          <circle cx="12" cy="12" r="5" stroke-opacity="0.7"/>
+          <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+          <line x1="12" y1="3" x2="12" y2="7" />
+          <line x1="16.5" y1="15.5" x2="19.5" y2="18.5" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-wide text-amber-50 leading-none">
+            Modal Mapper
+          </h1>
+          <span class="hidden sm:inline-block text-[11px] font-medium uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25">
+            Romantic &amp; Nostalgic Edition
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5">
+          The Composer’s Mindset • Rovshan &amp; Roozbeh’s Modal Megalopolis
+        </p>
+      </div>
+    </div>
+
+    <!-- Home Mode Selector Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Auto-Save Status & Reset Controls -->
+      <div class="flex items-center gap-1.5 bg-[#121722] border border-slate-800 rounded-xl px-2.5 py-1.5">
+        <span id="saveStatusBadge" class="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400" title="All changes are automatically saved to your browser">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="saveStatusText">Saved</span>
+        </span>
+        <span class="text-slate-700">|</span>
+        <button id="resetDefaultBtn" class="text-[11px] font-medium text-slate-400 hover:text-amber-300 transition cursor-pointer" title="Reset Home to G Minor and clear saved session">
+          Reset (G Min)
+        </button>
+      </div>
+
+      <!-- Theory Info & Export Buttons -->
+      <button id="theoryModalBtn" class="px-3 py-2 rounded-xl bg-[#151c29] hover:bg-[#1d2638] border border-slate-700/70 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer" title="Read the Modal Megalopolis & 4-Note Rule Theory">
+        <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="hidden md:inline">Theory Guide</span>
+      </button>
+
+      <button id="exportBtn" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-medium text-amber-200 flex items-center gap-1.5 transition cursor-pointer" title="Download Modal Map & Bridge Summary">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span class="hidden md:inline">Export Map</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Dark-Mode Home Root & Mode Button Pickers -->
+  <div class="shrink-0 bg-[#101520] border-b border-slate-800/80 px-4 py-2 flex flex-col xl:flex-row xl:items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0">
+      <button id="randomizeHomeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[11px] font-semibold text-amber-200 flex items-center gap-1.5 shrink-0 mr-1 transition cursor-pointer shadow-sm" title="Randomize Home Root & Mode">
+        <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+          <circle cx="8.5" cy="8.5" r="1" fill="currentColor"></circle>
+          <circle cx="15.5" cy="8.5" r="1" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
+          <circle cx="8.5" cy="15.5" r="1" fill="currentColor"></circle>
+          <circle cx="15.5" cy="15.5" r="1" fill="currentColor"></circle>
+        </svg>
+        <span>Randomize</span>
+      </button>
+      <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 shrink-0 mr-1">Home Root:</span>
+      <div id="homeTonicButtons" class="flex items-center gap-1 shrink-0" role="group" aria-label="Home Root Picker">
+        <!-- 12 chromatic root buttons injected by JS -->
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 shrink-0 mr-1">Home Mode:</span>
+      <div id="homeModeButtons" class="flex items-center gap-1 shrink-0" role="group" aria-label="Home Mode Picker">
+        <!-- 11 mode buttons injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Lesson Presets Strip -->
+  <div class="shrink-0 bg-[#0d1119] border-b border-slate-800/70 px-4 py-2 flex items-center gap-2 overflow-x-auto">
+    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+      Dialogue Presets:
+    </span>
+    <div id="presetsContainer" class="flex items-center gap-1.5 shrink-0">
+      <!-- Injected by JS -->
+    </div>
+  </div>
+
+  <!-- Main Workspace: Left Radar Map + Right Inspector & Synthesizer -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT: Interactive Concentric Modal Megalopolis Radar -->
+    <section class="relative flex-1 min-h-[420px] lg:min-h-0 flex flex-col bg-[radial-gradient(circle_at_center,#141b29_0%,#0b0e14_75%)] border-b lg:border-b-0 lg:border-r border-slate-800/80 overflow-hidden">
+
+      <!-- Top Floating Filter & Search Bar inside Map -->
+      <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Ring Filters -->
+        <div class="flex flex-wrap items-center gap-1 bg-[#111622]/90 backdrop-blur-md p-1 rounded-xl border border-slate-800 pointer-events-auto shadow-lg">
+          <button data-ring="all" class="ring-filter-btn active px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-700/70 text-white transition cursor-pointer">
+            All Rings
+          </button>
+          <button data-ring="1" class="ring-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/10 transition cursor-pointer flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>Ring 1 (7/7)
+          </button>
+          <button data-ring="2" class="ring-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-indigo-300 hover:bg-indigo-500/10 transition cursor-pointer flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>Ring 2 (6/7)
+          </button>
+          <button data-ring="3" class="ring-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-300 hover:bg-rose-500/10 transition cursor-pointer flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>Ring 3 (5/7)
+          </button>
+          <button id="toggleDistantBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition cursor-pointer flex items-center gap-1 border border-dashed border-slate-600/70 ml-0.5" title="Show/Hide Distant & Broken-Sequence Modes like C Major">
+            <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="toggleDistantLabel">Show Distant (C Maj)</span>
+          </button>
+        </div>
+
+        <!-- Quick Mode Tester / Search -->
+        <div class="flex items-center gap-1.5 bg-[#111622]/90 backdrop-blur-md p-1 rounded-xl border border-slate-800 pointer-events-auto shadow-lg">
+          <input id="modeSearchInput" type="text" placeholder="Test any mode (e.g. C Major)..." class="bg-[#0b0e14] text-xs text-slate-200 placeholder-slate-500 px-2.5 py-1.5 rounded-lg border border-slate-700/80 focus:outline-none focus:border-amber-500 w-44 sm:w-52" />
+          <div id="searchDropdown" class="hidden absolute top-11 right-0 w-64 max-h-64 overflow-y-auto bg-[#151c2b] border border-slate-700 rounded-xl shadow-2xl z-30 p-1"></div>
+        </div>
+      </div>
+
+      <!-- SVG Radar Canvas -->
+      <div id="radarContainer" class="w-full h-full flex items-center justify-center select-none">
+        <svg id="modalRadarSvg" class="w-full h-full" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="homeRadial" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+            </radialGradient>
+            <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+          <!-- Concentric Ring Guides Layer -->
+          <g id="radarRingsLayer"></g>
+          <!-- Bridge Connection Lines Layer -->
+          <g id="radarLinesLayer"></g>
+          <!-- Mode Nodes Layer -->
+          <g id="radarNodesLayer"></g>
+        </svg>
+      </div>
+
+      <!-- Bottom Legend Bar inside Map -->
+      <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="bg-[#111622]/90 backdrop-blur-md border border-slate-800/90 rounded-xl px-3 py-1.5 text-[11px] text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1 pointer-events-auto">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><strong class="text-slate-200">Home</strong> Center</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><strong class="text-slate-200">Ring 1:</strong> 7/7 Same Notes</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span><strong class="text-slate-200">Ring 2:</strong> 6/7 + ≥4 Consecutive</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><strong class="text-slate-200">Ring 3:</strong> 5/7 + ≥4 Consecutive</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400 bg-slate-600/40"></span><strong class="text-slate-200">Outer:</strong> Broken Seq / ≤4 Notes</span>
+        </div>
+        <div class="hidden sm:block bg-[#111622]/90 backdrop-blur-md border border-slate-800/90 rounded-xl px-3 py-1.5 text-[11px] text-slate-400 pointer-events-auto">
+          Click any node to inspect bridge • Double-click to set as Home
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Bridge Analyzer, Scale Comparator & Romantic Synth -->
+    <aside class="w-full lg:w-[460px] xl:w-[500px] shrink-0 bg-[#101520] flex flex-col lg:h-full overflow-y-auto">
+
+      <!-- Selected Neighbor Header Card -->
+      <div class="p-4 border-b border-slate-800/80 bg-gradient-to-b from-[#151c2b] to-[#101520]">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="neighborRingBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                Ring 2 • Close Romantic Neighbor
+              </span>
+              <span id="sharedCountBadge" class="text-[11px] font-mono text-slate-400">
+                6/7 Shared
+              </span>
+            </div>
+            <h2 id="selectedNeighborTitle" class="font-serif text-2xl font-bold text-white mt-1">
+              D Phrygian Dominant
+            </h2>
+            <p id="selectedNeighborSubtitle" class="text-xs text-slate-400 mt-0.5">
+              Relative to <span class="text-amber-300 font-medium">G Natural Minor</span>
+            </p>
+          </div>
+
+          <button id="promoteToHomeBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/50 text-[11px] font-medium text-slate-300 hover:text-amber-200 transition cursor-pointer shrink-0" title="Travel to this mode and make it your new Home">
+            Move Home Here →
+          </button>
+        </div>
+
+        <!-- Pin Favorite & Add to Melodic Path Action Bar -->
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button id="toggleFavoriteBtn" class="px-2.5 py-1 rounded-lg bg-[#161e2e] hover:bg-amber-500/15 border border-slate-700/80 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 transition cursor-pointer" title="Pin or unpin this neighbor mode to your saved favorites">
+            <span id="favoriteStarIcon" class="text-slate-400">☆</span>
+            <span id="favoriteBtnLabel">Pin Favorite</span>
+          </button>
+          <button id="addToPathBtn" class="px-2.5 py-1 rounded-lg bg-[#161e2e] hover:bg-emerald-500/15 border border-slate-700/80 hover:border-emerald-500/40 text-[11px] font-medium text-emerald-300 flex items-center gap-1 transition cursor-pointer" title="Append this mode to your saved Romantic modulation walk">
+            <span>+ Add to Walk</span>
+          </button>
+          <button id="playPathBtn" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[11px] font-semibold text-emerald-200 flex items-center gap-1 transition cursor-pointer" title="Audition your saved modal walk sequence">
+            <span>▶ Play Walk</span>
+          </button>
+        </div>
+
+        <!-- 4-Consecutive-Note Rule Verdict Banner -->
+        <div id="bridgeVerdictBox" class="mt-3 p-3 rounded-xl border bg-emerald-950/30 border-emerald-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <span id="bridgeVerdictTitle" class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              ✓ Valid Romantic Bridge (6 consecutive shared notes)
+            </span>
+            <span id="bridgeSequenceChip" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200">
+              G – A – B♭ – C – D – E♭
+            </span>
+          </div>
+          <p id="bridgeVerdictExplanation" class="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
+            Shares 6 consecutive notes in identical order. Introduces <strong class="text-amber-300">F♯</strong> instead of F♮, creating a nostalgic leading-tone pull back to G minor.
+          </p>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Pitch Comparison & Consecutive Sequence Visualizer -->
+      <div class="p-4 border-b border-slate-800/80 space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+              Home Mode: <span id="homeScaleLabel" class="text-slate-200">G Natural Minor</span>
+            </span>
+            <span class="text-[10px] text-slate-500">Click notes to audition</span>
+          </div>
+          <div id="homeScaleNotesRow" class="grid grid-cols-7 gap-1.5">
+            <!-- 7 note pills injected by JS -->
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
+              Neighbor Mode: <span id="neighborScaleLabel" class="text-slate-200">D Phrygian Dominant</span>
+            </span>
+            <span id="chromaticDiffLabel" class="text-[11px] font-mono text-rose-300">
+              Color: F → F♯
+            </span>
+          </div>
+          <div id="neighborScaleNotesRow" class="grid grid-cols-7 gap-1.5">
+            <!-- 7 note pills injected by JS -->
+          </div>
+        </div>
+
+        <!-- Chromatic 12-Tone Alignment Strip (Shows exact ordering & where sequences break) -->
+        <div class="bg-[#0b0e14] rounded-xl p-3 border border-slate-800/90">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Cyclic Order &amp; Consecutive Bridge Alignment
+            </span>
+            <span class="text-[10px] text-slate-500">4+ consecutive = smooth modulation</span>
+          </div>
+          <div id="bridgeAlignmentVisual" class="flex flex-wrap items-center gap-1.5">
+            <!-- Visualizes shared consecutive runs vs broken points -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Web Audio Romantic Synth & Melodic Bridge Player -->
+      <div class="p-4 border-b border-slate-800/80 space-y-3 bg-[#0e131d]">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+            </svg>
+            Romantic Synth &amp; Bridge Audition
+          </span>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] text-slate-400">Tempo:</span>
+            <div id="tempoButtons" class="flex items-center gap-1 bg-[#151c29] p-0.5 rounded-lg border border-slate-700/80" role="group" aria-label="Tempo Selector">
+              <button data-tempo="420" class="tempo-btn px-2 py-0.5 rounded text-[10px] font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer">Adagio</button>
+              <button data-tempo="300" class="tempo-btn px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/25 text-amber-200 transition cursor-pointer">Andante</button>
+              <button data-tempo="200" class="tempo-btn px-2 py-0.5 rounded text-[10px] font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer">Moderato</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Playback Action Buttons -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="playHomeBtn" class="py-2 px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer">
+            <span class="flex items-center gap-1">▶ Home Scale</span>
+            <span id="playHomeSub" class="text-[10px] text-amber-300/70 font-normal">G Minor</span>
+          </button>
+
+          <button id="playBridgeBtn" class="py-2 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer shadow-md shadow-emerald-950/40">
+            <span class="flex items-center gap-1">✦ Melodic Bridge</span>
+            <span id="playBridgeSub" class="text-[10px] text-emerald-300/80 font-normal">Pivot + Color</span>
+          </button>
+
+          <button id="playNeighborBtn" class="py-2 px-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer">
+            <span class="flex items-center gap-1">▶ Neighbor Scale</span>
+            <span id="playNeighborSub" class="text-[10px] text-indigo-300/70 font-normal">D Phryg. Dom.</span>
+          </button>
+        </div>
+
+        <!-- Interactive 2-Octave Mini Piano Keyboard -->
+        <div class="pt-1">
+          <div id="pianoKeyboard" class="relative h-28 w-full select-none rounded-xl overflow-hidden border border-slate-700/80 bg-[#090c12] shadow-inner">
+            <!-- Keys rendered by JS -->
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1.5 px-0.5">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Shared Bridge</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> Home Only</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Neighbor Color</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Composer's Mindset Notes (Contextual Quote from Dialogue) -->
+      <div class="p-4 flex-1 flex flex-col justify-between gap-3 bg-[#0c1018]">
+        <!-- Saved Pinned Favorites & Melodic Walk Sequence -->
+        <div class="rounded-xl bg-[#111622] border border-slate-800/90 p-3 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400/90 flex items-center gap-1">
+                <span>★ Pinned Neighbor Modes</span>
+              </span>
+              <span id="favoritesCountLabel" class="text-[10px] font-mono text-slate-500">0 pinned</span>
+            </div>
+            <div id="pinnedFavoritesList" class="flex flex-wrap gap-1.5 min-h-[24px]">
+              <span class="text-[11px] text-slate-500 italic">Click “Pin Favorite” above to bookmark neighbors.</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400/90">
+                ✦ Saved Modal Walk (Progression Sequence)
+              </span>
+              <button id="clearPathBtn" class="hidden text-[10px] text-slate-400 hover:text-rose-300 transition cursor-pointer">
+                Clear Walk
+              </button>
+            </div>
+            <div id="melodicPathList" class="flex flex-wrap items-center gap-1.5 min-h-[24px]">
+              <span class="text-[11px] text-slate-500 italic">Build a modulation path (e.g., G Min → D Phr.Dom → G Min).</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#131926] border border-slate-800/90 p-3.5">
+          <div class="flex items-center gap-2 text-amber-300/90 text-xs font-serif italic font-semibold mb-1">
+            <span>“The Composer’s Mindset” — Lesson Insight</span>
+          </div>
+          <p id="dialogueInsightText" class="text-xs text-slate-300 leading-relaxed">
+            “First, we place the G minor mode right at the center. Let’s say this is our ‘home’ — we’ll start the music here and eventually return here. To make the music more colorful, we gather neighbors whose pitch sequences connect seamlessly.”
+          </p>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Theory Guide Modal -->
+  <div id="theoryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#121824] border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="font-serif text-2xl font-bold text-amber-100">The Modal Megalopolis &amp; The 4-Note Rule</h3>
+          <p class="text-xs text-slate-400">Based on the dialogue between Rovshan &amp; Roozbeh</p>
+        </div>
+        <button id="closeTheoryModalBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
+          <h4 class="font-semibold text-amber-300 mb-1">1. Center: Your “Home” Mode</h4>
+          <p>Every Romantic piece establishes a home center (e.g., <strong>G Natural Minor</strong>). Melodies venture out into neighboring streets of the modal megalopolis for nostalgia and color, then return home.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <h4 class="font-semibold text-emerald-300 mb-1">2. Ring 1: Closest Relatives (7/7 Shared Pitch Classes)</h4>
+          <p>Modes built from the <em>exact same pitch collection</em> as Home, simply starting on another scale degree. For G Minor, these are <strong>A Locrian, B♭ Major, C Dorian, D Phrygian, E♭ Lydian, and F Mixolydian</strong>.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
+          <h4 class="font-semibold text-indigo-300 mb-1">3. Ring 2 &amp; 3: 1-Note and 2-Note Neighbors</h4>
+          <p>Next come modes sharing <strong>6 notes</strong> (1 altered tone, e.g., <strong>D Phrygian Dominant</strong> with F♯, <strong>G Melodic Major</strong> with B♮, or <strong>C Mixolydian</strong> with E♮) or <strong>5 notes</strong> (2 altered tones, e.g., <strong>D Melodic Major</strong> with E♮ and F♯).</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
+          <h4 class="font-semibold text-rose-300 mb-1">4. Crucial Nuance: The 4-Consecutive-Note Rule (Why C Major is Distant!)</h4>
+          <p>Simply counting shared notes is not enough! For a smooth Romantic modulation, <strong>at least 4 consecutive notes</strong> must appear in the exact same order in both modes. For example, <strong>C Major</strong> shares 5 notes with G Minor (C, D, F, G, A), but <code>C–D</code> is interrupted by <code>E♮</code> and <code>F–G–A</code> is interrupted by <code>B♮</code>. Because there are no 4 consecutive shared notes, C Major sits in the distant post-Romantic outer zone!</p>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeTheoryModalBtn2" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition cursor-pointer">
+          Return to Modal Map
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 bg-[#182030] border border-amber-500/40 text-amber-100 text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl">
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MUSICAL THEORY ENGINE: MODAL MEGALOPOLIS & 4-CONSECUTIVE-NOTE ANALYZER
+     * ============================================================================
+     */
+
+    const PITCH_NAMES_FLAT  = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const PITCH_NAMES_SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+    const LETTER_NAMES      = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const LETTER_BASE_PC    = [0, 2, 4, 5, 7, 9, 11];
+
+    // Mode Definitions: intervals in semitones from tonic, plus diatonic letter step offsets (all 7-note heptatonic modes)
+    const MODE_DEFINITIONS = [
+      { id: 'aeolian',           name: 'Natural Minor',      shortName: 'Min',       intervals: [0, 2, 3, 5, 7, 8, 10],  preferFlats: true  },
+      { id: 'ionian',            name: 'Major',              shortName: 'Maj',       intervals: [0, 2, 4, 5, 7, 9, 11],  preferFlats: false },
+      { id: 'dorian',            name: 'Dorian',             shortName: 'Dor',       intervals: [0, 2, 3, 5, 7, 9, 10],  preferFlats: true  },
+      { id: 'phrygian',          name: 'Phrygian',           shortName: 'Phr',       intervals: [0, 1, 3, 5, 7, 8, 10],  preferFlats: true  },
+      { id: 'lydian',            name: 'Lydian',             shortName: 'Lyd',       intervals: [0, 2, 4, 6, 7, 9, 11],  preferFlats: false },
+      { id: 'mixolydian',        name: 'Mixolydian',         shortName: 'Mix',       intervals: [0, 2, 4, 5, 7, 9, 10],  preferFlats: true  },
+      { id: 'locrian',           name: 'Locrian',            shortName: 'Loc',       intervals: [0, 1, 3, 5, 6, 8, 10],  preferFlats: true  },
+      { id: 'phrygian_dominant', name: 'Phrygian Dominant',  shortName: 'Phr.Dom',   intervals: [0, 1, 4, 5, 7, 8, 10],  preferFlats: true  },
+      { id: 'melodic_major',     name: 'Melodic Major',      shortName: 'Mel.Maj',   intervals: [0, 2, 4, 5, 7, 8, 10],  preferFlats: true  },
+      { id: 'melodic_minor',     name: 'Melodic Minor',      shortName: 'Mel.Min',   intervals: [0, 2, 3, 5, 7, 9, 11],  preferFlats: true  },
+      { id: 'harmonic_minor',    name: 'Harmonic Minor',     shortName: 'Harm.Min',  intervals: [0, 2, 3, 5, 7, 8, 11],  preferFlats: true  },
+    ];
+
+    // Tonic spelling preferences
+    const TONIC_SPELLING = [
+      { pc: 0,  label: 'C',  letterIdx: 0, accidental: 0 },
+      { pc: 1,  label: 'D♭', letterIdx: 1, accidental: -1 },
+      { pc: 2,  label: 'D',  letterIdx: 1, accidental: 0 },
+      { pc: 3,  label: 'E♭', letterIdx: 2, accidental: -1 },
+      { pc: 4,  label: 'E',  letterIdx: 2, accidental: 0 },
+      { pc: 5,  label: 'F',  letterIdx: 3, accidental: 0 },
+      { pc: 6,  label: 'F♯', letterIdx: 3, accidental: 1 },
+      { pc: 7,  label: 'G',  letterIdx: 4, accidental: 0 },
+      { pc: 8,  label: 'A♭', letterIdx: 5, accidental: -1 },
+      { pc: 9,  label: 'A',  letterIdx: 5, accidental: 0 },
+      { pc: 10, label: 'B♭', letterIdx: 6, accidental: -1 },
+      { pc: 11, label: 'B',  letterIdx: 6, accidental: 0 },
+    ];
+
+    /**
+     * Spell a 7-note heptatonic scale cleanly with proper diatonic letters (C D E F G A B)
+     */
+    function buildScale(tonicPc, modeDef) {
+      // Choose appropriate tonic spelling (handle F#/Gb or C#/Db gracefully)
+      let tonicInfo = TONIC_SPELLING[tonicPc];
+      if (tonicPc === 6 && modeDef.preferFlats && modeDef.id !== 'lydian') {
+        tonicInfo = { pc: 6, label: 'G♭', letterIdx: 4, accidental: -1 };
+      }
+      if (tonicPc === 1 && !modeDef.preferFlats && (modeDef.id === 'ionian' || modeDef.id === 'lydian')) {
+        tonicInfo = { pc: 1, label: 'C♯', letterIdx: 0, accidental: 1 };
+      }
+
+      const notes = modeDef.intervals.map((semitoneOffset, degreeIdx) => {
+        const pc = (tonicPc + semitoneOffset) % 12;
+        const letterIdx = (tonicInfo.letterIdx + degreeIdx) % 7;
+        const naturalPc = LETTER_BASE_PC[letterIdx];
+        let diff = (pc - naturalPc + 12) % 12;
+        if (diff > 6) diff -= 12;
+
+        let accSymbol = '';
+        if (diff === 1) accSymbol = '♯';
+        else if (diff === 2) accSymbol = '𝄪';
+        else if (diff === -1) accSymbol = '♭';
+        else if (diff === -2) accSymbol = '𝄫';
+
+        return {
+          pc,
+          name: LETTER_NAMES[letterIdx] + accSymbol,
+          degree: degreeIdx + 1,
+          semitoneOffset
+        };
+      });
+
+      return {
+        id: `${tonicPc}_${modeDef.id}`,
+        tonicPc,
+        tonicName: tonicInfo.label,
+        modeId: modeDef.id,
+        modeName: modeDef.name,
+        shortModeName: modeDef.shortName,
+        fullName: `${tonicInfo.label} ${modeDef.name}`,
+        shortLabel: `${tonicInfo.label} ${modeDef.shortName}`,
+        notes,
+        pitchClasses: notes.map(n => n.pc)
+      };
+    }
+
+    /**
+     * Core Musical Logic:
+     * Analyzes relationship between Home Scale and Candidate Neighbor Scale.
+     * Computes:
+     * 1. Total shared pitch classes (out of 7)
+     * 2. Longest consecutive run of shared pitch classes in cyclic scale order (The 4-Note Rule!)
+     * 3. Assigned Ring (0 = Home, 1 = 7/7, 2 = 6/7 + >=4 consec, 3 = 5/7 + >=4 consec, 4 = Distant/Broken)
+     */
+    function analyzeModalRelationship(homeScale, candidateScale) {
+      if (homeScale.id === candidateScale.id) {
+        return {
+          ring: 0,
+          sharedCount: 7,
+          maxConsecutive: 7,
+          longestBridgePcs: [...homeScale.pitchClasses],
+          sharedSet: new Set(homeScale.pitchClasses),
+          alteredNotes: [],
+          isValidRomanticBridge: true,
+          reason: 'Home Tonal Center'
+        };
+      }
+
+      const homePcs = homeScale.pitchClasses;
+      const candPcs = candidateScale.pitchClasses;
+      const homeSet = new Set(homePcs);
+      const candSet = new Set(candPcs);
+
+      // Count shared pitch classes
+      const sharedPcs = homePcs.filter(pc => candSet.has(pc));
+      const sharedCount = sharedPcs.length;
+      const sharedSet = new Set(sharedPcs);
+
+      // Find longest consecutive shared sequence in cyclic order!
+      // Because modes are circular pitch-class sequences, we examine doubled cyclic arrays
+      // and verify that consecutive notes in Home also appear consecutively in Candidate in the exact same order.
+      let maxConsecutive = 0;
+      let longestBridgePcs = [];
+
+      for (let startH = 0; startH < 7; startH++) {
+        const startPc = homePcs[startH];
+        const startC = candPcs.indexOf(startPc);
+        if (startC === -1) continue;
+
+        let len = 0;
+        const seq = [];
+        while (len < 7) {
+          const hPc = homePcs[(startH + len) % 7];
+          const cPc = candPcs[(startC + len) % 7];
+          if (hPc === cPc) {
+            seq.push(hPc);
+            len++;
+          } else {
+            break;
+          }
+        }
+        if (len > maxConsecutive) {
+          maxConsecutive = len;
+          longestBridgePcs = seq;
+        }
+      }
+
+      // Identify altered notes (notes in Candidate not in Home, paired with closest Home note)
+      const alteredNotes = [];
+      candidateScale.notes.forEach(cNote => {
+        if (!homeSet.has(cNote.pc)) {
+          // Find replaced note in Home (same diatonic letter or nearest semitone)
+          const sameLetter = homeScale.notes.find(h => h.name[0] === cNote.name[0]);
+          const nearestHome = sameLetter || homeScale.notes.reduce((best, curr) => {
+            const dCurr = Math.min((curr.pc - cNote.pc + 12) % 12, (cNote.pc - curr.pc + 12) % 12);
+            const dBest = Math.min((best.pc - cNote.pc + 12) % 12, (cNote.pc - best.pc + 12) % 12);
+            return dCurr < dBest ? curr : best;
+          }, homeScale.notes[0]);
+          alteredNotes.push({
+            from: nearestHome.name,
+            to: cNote.name,
+            pc: cNote.pc
+          });
+        }
+      });
+
+      // Classify into Concentric Rings per Rovshan & Roozbeh's rules
+      let ring = 4;
+      let reason = '';
+      const isValidRomanticBridge = maxConsecutive >= 4;
+
+      if (sharedCount === 7) {
+        ring = 1;
+        reason = 'Closest Relative (7/7 identical pitch classes)';
+      } else if (sharedCount === 6 && maxConsecutive >= 4) {
+        ring = 2;
+        reason = `Close Romantic Neighbor (6/7 shared, ${maxConsecutive} consecutive)`;
+      } else if (sharedCount === 5 && maxConsecutive >= 4) {
+        ring = 3;
+        reason = `Expressive 2-Note Neighbor (5/7 shared, ${maxConsecutive} consecutive)`;
+      } else {
+        ring = 4;
+        reason = maxConsecutive < 4
+          ? `Broken Sequence (only ${maxConsecutive} consecutive shared notes — distant)`
+          : `Distant Post-Romantic Neighbor (${sharedCount}/7 shared notes)`;
+      }
+
+      return {
+        ring,
+        sharedCount,
+        maxConsecutive,
+        longestBridgePcs,
+        sharedSet,
+        alteredNotes,
+        isValidRomanticBridge,
+        reason
+      };
+    }
+
+    /**
+     * ============================================================================
+     * CURATED PRESETS FROM ROVSHAN & ROOZBEH'S DIALOGUE
+     * ============================================================================
+     */
+    const DIALOGUE_PRESETS = [
+      {
+        id: 'preset_a_locrian',
+        label: '1. A Locrian (7/7 Relative)',
+        homeTonic: 7, homeMode: 'aeolian',
+        neighborTonic: 9, neighborMode: 'locrian',
+        showDistant: false,
+        quote: '“For example, the A Locrian mode has the same pitch sequence as G minor — the only difference is that it starts on the note A.”'
+      },
+      {
+        id: 'preset_d_phryg_dom',
+        label: '2. D Phrygian Dom. (6/7 • F♯)',
+        homeTonic: 7, homeMode: 'aeolian',
+        neighborTonic: 2, neighborMode: 'phrygian_dominant',
+        showDistant: false,
+        quote: '“The next step is to find a mode whose six notes are exactly the same as G minor, with one note being different. For example, D Dominant Phrygian — all notes are the same except F♯.”'
+      },
+      {
+        id: 'preset_g_mel_maj',
+        label: '3. G Melodic Major (6/7 • B♮)',
+        homeTonic: 7, homeMode: 'aeolian',
+        neighborTonic: 7, neighborMode: 'melodic_major',
+        showDistant: false,
+        quote: '“Another example could be the G Melodic Major mode. The difference between the two modes is that in G Melodic Major, there’s a B natural instead of B♭.”'
+      },
+      {
+        id: 'preset_d_mel_maj',
+        label: '4. D Melodic Major (5/7 • E♮, F♯)',
+        homeTonic: 7, homeMode: 'aeolian',
+        neighborTonic: 2, neighborMode: 'melodic_major',
+        showDistant: false,
+        quote: '“Modes with two-note differences are also used frequently. For example, D Melodic Major — here, two tones, E natural and F♯, distinguish this mode from G minor.”'
+      },
+      {
+        id: 'preset_c_major_broken',
+        label: '5. Why C Major Fails (Broken Seq)',
+        homeTonic: 7, homeMode: 'aeolian',
+        neighborTonic: 0, neighborMode: 'ionian',
+        showDistant: true,
+        quote: '“C and D are in G minor, but E isn’t — the sequence is broken. F and G are in G minor, interrupted because B isn’t in G minor. C Major would be one of the most distant neighbors.”'
+      },
+      {
+        id: 'preset_c_mixolydian',
+        label: '6. C Mixolydian Fix (6 Consecutive)',
+        homeTonic: 7, homeMode: 'aeolian',
+        neighborTonic: 0, neighborMode: 'mixolydian',
+        showDistant: false,
+        quote: '“If we use C Mixolydian instead of C Major, it can be added as a neighbor of G minor. In C Mixolydian, six consecutively arranged notes are the same as in G minor.”'
+      }
+    ];
+
+    const STORAGE_KEY = 'modal_mapper_composers_mindset_v1';
+
+    const DEFAULT_PERSISTED_STATE = {
+      homeTonic: 7,           // G
+      homeMode: 'aeolian',    // Natural Minor
+      selectedNeighborId: '2_phrygian_dominant', // D Phrygian Dominant
+      ringFilter: 'all',      // 'all' | '1' | '2' | '3'
+      showDistant: false,     // Whether Ring 4 (Broken sequence / Distant) nodes appear on radar
+      activePresetId: 'preset_d_phryg_dom',
+      tempoMs: 300,           // Andante default
+      pinnedFavorites: [],    // Array of scale IDs e.g. ['2_phrygian_dominant', '7_melodic_major']
+      melodicPath: [],        // Ordered array of scale IDs representing user's modulation journey
+      customQuote: '“The next step is to find a mode whose six notes are exactly the same as G minor, with one note being different. For example, D Dominant Phrygian — all notes are the same except F♯.”'
+    };
+
+    const state = {
+      ...DEFAULT_PERSISTED_STATE,
+      activeNotes: new Set(), // Ephemeral: currently sounding MIDI notes for visual highlight
+    };
+
+    let saveFeedbackTimeout = null;
+
+    function saveStateToStorage() {
+      try {
+        const payload = {
+          homeTonic: state.homeTonic,
+          homeMode: state.homeMode,
+          selectedNeighborId: state.selectedNeighborId,
+          ringFilter: state.ringFilter,
+          showDistant: state.showDistant,
+          activePresetId: state.activePresetId,
+          tempoMs: state.tempoMs,
+          pinnedFavorites: state.pinnedFavorites,
+          melodicPath: state.melodicPath,
+          customQuote: state.customQuote,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+
+        const statusText = document.getElementById('saveStatusText');
+        const statusBadge = document.getElementById('saveStatusBadge');
+        if (statusText && statusBadge) {
+          statusText.textContent = 'Saving...';
+          statusBadge.classList.replace('text-emerald-400', 'text-amber-300');
+          clearTimeout(saveFeedbackTimeout);
+          saveFeedbackTimeout = setTimeout(() => {
+            statusText.textContent = 'Saved';
+            statusBadge.classList.replace('text-amber-300', 'text-emerald-400');
+          }, 450);
+        }
+      } catch (err) {
+        console.warn('Unable to save Modal Mapper state to localStorage:', err);
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return false;
+
+        if (typeof parsed.homeTonic === 'number' && parsed.homeTonic >= 0 && parsed.homeTonic <= 11) {
+          state.homeTonic = parsed.homeTonic;
+        }
+        if (typeof parsed.homeMode === 'string' && MODE_DEFINITIONS.some(m => m.id === parsed.homeMode)) {
+          state.homeMode = parsed.homeMode;
+        }
+        if (typeof parsed.selectedNeighborId === 'string' && ALL_SCALES.some(s => s.id === parsed.selectedNeighborId)) {
+          state.selectedNeighborId = parsed.selectedNeighborId;
+        }
+        if (['all', '1', '2', '3'].includes(parsed.ringFilter)) {
+          state.ringFilter = parsed.ringFilter;
+        }
+        if (typeof parsed.showDistant === 'boolean') {
+          state.showDistant = parsed.showDistant;
+        }
+        if (parsed.activePresetId === null || typeof parsed.activePresetId === 'string') {
+          state.activePresetId = parsed.activePresetId;
+        }
+        if ([420, 300, 200].includes(Number(parsed.tempoMs))) {
+          state.tempoMs = Number(parsed.tempoMs);
+        }
+        if (Array.isArray(parsed.pinnedFavorites)) {
+          state.pinnedFavorites = parsed.pinnedFavorites.filter(id => ALL_SCALES.some(s => s.id === id));
+        }
+        if (Array.isArray(parsed.melodicPath)) {
+          state.melodicPath = parsed.melodicPath.filter(id => ALL_SCALES.some(s => s.id === id));
+        }
+        if (typeof parsed.customQuote === 'string') {
+          state.customQuote = parsed.customQuote;
+        }
+        return true;
+      } catch (err) {
+        console.warn('Unable to restore Modal Mapper state from localStorage:', err);
+        return false;
+      }
+    }
+
+    function resetStateToDefault() {
+      synth.stopAll();
+      Object.assign(state, {
+        ...DEFAULT_PERSISTED_STATE,
+        pinnedFavorites: [],
+        melodicPath: [],
+        activeNotes: new Set()
+      });
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn('Could not clear localStorage:', err);
+      }
+      saveStateToStorage();
+      syncAllControlStates();
+      renderAll();
+      showToast('Reset to Default: G Natural Minor');
+    }
+
+    // Build all 12 * 11 = 132 possible scales
+    const ALL_SCALES = [];
+    for (let pc = 0; pc < 12; pc++) {
+      for (const modeDef of MODE_DEFINITIONS) {
+        ALL_SCALES.push(buildScale(pc, modeDef));
+      }
+    }
+
+    function getScaleById(id) {
+      return ALL_SCALES.find(s => s.id === id) || ALL_SCALES[0];
+    }
+
+    /**
+     * ============================================================================
+     * WEB AUDIO API ROMANTIC SYNTHESIZER
+     * ============================================================================
+     */
+    class RomanticSynth {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.playbackTimers = [];
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.28;
+
+          // Subtle warm stereo delay/reverb feel
+          const delay = this.ctx.createDelay();
+          delay.delayTime.value = 0.24;
+          const feedback = this.ctx.createGain();
+          feedback.gain.value = 0.26;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 1800;
+
+          delay.connect(filter);
+          filter.connect(feedback);
+          feedback.connect(delay);
+          filter.connect(this.masterGain);
+
+          this.wetNode = delay;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      stopAll() {
+        this.playbackTimers.forEach(t => clearTimeout(t));
+        this.playbackTimers = [];
+        state.activeNotes.clear();
+        updateKeyboardHighlights();
+      }
+
+      midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      playNote(midi, durationSec = 0.75, velocity = 0.7) {
+        this.ensureContext();
+        const now = this.ctx.currentTime;
+        const freq = this.midiToFreq(midi);
+
+        // Warm dual-oscillator romantic electric-piano/string pad timbre
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 1.002, now); // gentle chorus detune
+
+        const noteFilter = this.ctx.createBiquadFilter();
+        noteFilter.type = 'lowpass';
+        noteFilter.frequency.setValueAtTime(freq * 4.5, now);
+        noteFilter.frequency.exponentialRampToValueAtTime(freq * 1.6, now + durationSec);
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.32 * velocity, now + 0.035);
+        env.gain.exponentialRampToValueAtTime(0.14 * velocity, now + durationSec * 0.45);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.25);
+
+        osc1.connect(noteFilter);
+        osc2.connect(noteFilter);
+        noteFilter.connect(env);
+        env.connect(this.masterGain);
+        if (this.wetNode) env.connect(this.wetNode);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + durationSec + 0.3);
+        osc2.stop(now + durationSec + 0.3);
+
+        // Visual key highlight
+        state.activeNotes.add(midi);
+        updateKeyboardHighlights();
+        const timer = setTimeout(() => {
+          state.activeNotes.delete(midi);
+          updateKeyboardHighlights();
+        }, durationSec * 850);
+        this.playbackTimers.push(timer);
+      }
+
+      playSequence(midiNotes, stepMs = 300) {
+        this.stopAll();
+        midiNotes.forEach((midi, idx) => {
+          const timer = setTimeout(() => {
+            this.playNote(midi, (stepMs / 1000) * 1.65, idx === 0 || idx === midiNotes.length - 1 ? 0.85 : 0.7);
+          }, idx * stepMs);
+          this.playbackTimers.push(timer);
+        });
+      }
+    }
+
+    const synth = new RomanticSynth();
+
+    /**
+     * Convert a 7-note scale into ascending MIDI notes starting in octave 4 (C4 = 60)
+     */
+    function scaleToMidiNotes(scale) {
+      const baseOctave = scale.tonicPc >= 7 ? 55 : 60; // G3 (55) to F#4 (66) keeps scales nicely centered
+      const startMidi = baseOctave + ((scale.tonicPc - (baseOctave % 12) + 12) % 12);
+      const seq = scale.notes.map(n => startMidi + n.semitoneOffset);
+      seq.push(startMidi + 12); // Octave resolution
+      return seq;
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING: CONCENTRIC MODAL MEGALOPOLIS RADAR (SVG)
+     * ============================================================================
+     */
+
+    function renderRadar() {
+      const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+      const ringsLayer = document.getElementById('radarRingsLayer');
+      const linesLayer = document.getElementById('radarLinesLayer');
+      const nodesLayer = document.getElementById('radarNodesLayer');
+
+      ringsLayer.innerHTML = '';
+      linesLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+
+      const cx = 400;
+      const cy = 400;
+      const ringRadii = {
+        1: 125, // Closest Relatives (7/7)
+        2: 215, // Close Romantic Neighbors (6/7 + >=4 consec)
+        3: 295, // Expressive 2-Note Neighbors (5/7 + >=4 consec)
+        4: 365  // Outer Distant Zone (Broken Sequence / <=4 shared)
+      };
+
+      // Draw concentric radar circles
+      const ringConfigs = [
+        { r: ringRadii[1], stroke: '#10b981', opacity: 0.28, dash: 'none', label: 'RING 1 • 7/7 IDENTICAL PITCHES' },
+        { r: ringRadii[2], stroke: '#818cf8', opacity: 0.25, dash: 'none', label: 'RING 2 • 6/7 + ≥4 CONSECUTIVE' },
+        { r: ringRadii[3], stroke: '#f43f5e', opacity: 0.22, dash: 'none', label: 'RING 3 • 5/7 + ≥4 CONSECUTIVE' },
+        { r: ringRadii[4], stroke: '#64748b', opacity: state.showDistant ? 0.35 : 0.12, dash: '5,5', label: 'OUTER ZONE • BROKEN SEQ / DISTANT' }
+      ];
+
+      ringConfigs.forEach(cfg => {
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx);
+        circle.setAttribute('cy', cy);
+        circle.setAttribute('r', cfg.r);
+        circle.setAttribute('fill', 'none');
+        circle.setAttribute('stroke', cfg.stroke);
+        circle.setAttribute('stroke-width', '1.25');
+        circle.setAttribute('stroke-opacity', cfg.opacity);
+        if (cfg.dash !== 'none') circle.setAttribute('stroke-dasharray', cfg.dash);
+        ringsLayer.appendChild(circle);
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', cx);
+        text.setAttribute('y', cy - cfg.r - 5);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', cfg.stroke);
+        text.setAttribute('fill-opacity', '0.55');
+        text.setAttribute('font-size', '8.5');
+        text.setAttribute('font-family', 'JetBrains Mono, monospace');
+        text.setAttribute('letter-spacing', '1');
+        text.textContent = cfg.label;
+        ringsLayer.appendChild(text);
+      });
+
+      // Classify all 131 non-home scales relative to Home
+      const grouped = { 1: [], 2: [], 3: [], 4: [] };
+      ALL_SCALES.forEach(scale => {
+        if (scale.id === homeScale.id) return;
+        const analysis = analyzeModalRelationship(homeScale, scale);
+        grouped[analysis.ring].push({ scale, analysis });
+      });
+
+      // Curate clean node display per ring so the radar stays readable & harmonious
+      // Always include the currently selected neighbor if it belongs to that ring!
+      const selectedId = state.selectedNeighborId;
+
+      function curateRingNodes(items, maxCount) {
+        // Sort by maxConsecutive desc, then sharedCount desc, then circle-of-fifths proximity
+        items.sort((a, b) => {
+          if (b.analysis.maxConsecutive !== a.analysis.maxConsecutive) {
+            return b.analysis.maxConsecutive - a.analysis.maxConsecutive;
+          }
+          if (b.analysis.sharedCount !== a.analysis.sharedCount) {
+            return b.analysis.sharedCount - a.analysis.sharedCount;
+          }
+          const distA = ((a.scale.tonicPc - homeScale.tonicPc) * 7 + 120) % 12;
+          const distB = ((b.scale.tonicPc - homeScale.tonicPc) * 7 + 120) % 12;
+          return distA - distB;
+        });
+
+        const chosen = items.slice(0, maxCount);
+        const selectedItem = items.find(i => i.scale.id === selectedId);
+        if (selectedItem && !chosen.some(c => c.scale.id === selectedId)) {
+          chosen[chosen.length - 1] = selectedItem;
+        }
+        return chosen;
+      }
+
+      // Ring 1 always has 6 relative modes (7 notes - 1 home = 6)
+      const ring1Nodes = curateRingNodes(grouped[1], 6);
+      const ring2Nodes = curateRingNodes(grouped[2], 14);
+      const ring3Nodes = curateRingNodes(grouped[3], 14);
+
+      // For Ring 4 (Distant/Broken), include classic examples like C Major when Home is G Minor
+      const ring4Nodes = curateRingNodes(grouped[4], 10);
+
+      const activeRings = [
+        { ringNum: 1, nodes: ring1Nodes, radius: ringRadii[1], color: '#10b981', bg: '#064e3b' },
+        { ringNum: 2, nodes: ring2Nodes, radius: ringRadii[2], color: '#818cf8', bg: '#1e1b4b' },
+        { ringNum: 3, nodes: ring3Nodes, radius: ringRadii[3], color: '#f43f5e', bg: '#4c0519' },
+      ];
+
+      if (state.showDistant || grouped[4].some(i => i.scale.id === selectedId)) {
+        activeRings.push({ ringNum: 4, nodes: ring4Nodes, radius: ringRadii[4], color: '#94a3b8', bg: '#1e293b' });
+      }
+
+      // Render nodes on each active ring
+      activeRings.forEach(ringGroup => {
+        if (state.ringFilter !== 'all' && String(ringGroup.ringNum) !== state.ringFilter && !ringGroup.nodes.some(n => n.scale.id === selectedId)) {
+          return;
+        }
+
+        const count = ringGroup.nodes.length;
+        const angleOffset = (ringGroup.ringNum * 0.42); // Stagger angles nicely
+
+        ringGroup.nodes.forEach((item, idx) => {
+          const angle = angleOffset + (idx / count) * Math.PI * 2 - Math.PI / 2;
+          const nx = cx + ringGroup.radius * Math.cos(angle);
+          const ny = cy + ringGroup.radius * Math.sin(angle);
+          const isSelected = item.scale.id === selectedId;
+
+          // Draw connection bridge line from Home (cx, cy) to Node (nx, ny)
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', cx);
+          line.setAttribute('y1', cy);
+          line.setAttribute('x2', nx);
+          line.setAttribute('y2', ny);
+          line.setAttribute('stroke', isSelected ? '#f59e0b' : ringGroup.color);
+          line.setAttribute('stroke-width', isSelected ? '2.6' : '0.9');
+          line.setAttribute('stroke-opacity', isSelected ? '0.9' : '0.16');
+          if (ringGroup.ringNum === 4) {
+            line.setAttribute('stroke-dasharray', '4,4');
+          }
+          linesLayer.appendChild(line);
+
+          // Node group
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('transform', `translate(${nx}, ${ny})`);
+          g.style.cursor = 'pointer';
+
+          // Selection halo
+          if (isSelected) {
+            const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            halo.setAttribute('r', '26');
+            halo.setAttribute('fill', ringGroup.color);
+            halo.setAttribute('fill-opacity', '0.22');
+            halo.setAttribute('stroke', '#fbbf24');
+            halo.setAttribute('stroke-width', '1.8');
+            g.appendChild(halo);
+          }
+
+          // Node pill/circle
+          const nodeCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          nodeCircle.setAttribute('r', isSelected ? '20' : '16.5');
+          nodeCircle.setAttribute('fill', isSelected ? '#172033' : '#101521');
+          nodeCircle.setAttribute('stroke', isSelected ? '#fbbf24' : ringGroup.color);
+          nodeCircle.setAttribute('stroke-width', isSelected ? '2.2' : '1.4');
+          if (ringGroup.ringNum === 4) {
+            nodeCircle.setAttribute('stroke-dasharray', '3,2');
+          }
+          g.appendChild(nodeCircle);
+
+          // Node label (Tonic + Short Mode)
+          const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          label.setAttribute('y', '-1');
+          label.setAttribute('text-anchor', 'middle');
+          label.setAttribute('fill', isSelected ? '#fef3c7' : '#e2e8f0');
+          label.setAttribute('font-size', isSelected ? '9.5' : '8.5');
+          label.setAttribute('font-weight', isSelected ? '700' : '600');
+          label.textContent = item.scale.tonicName;
+          g.appendChild(label);
+
+          const subLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          subLabel.setAttribute('y', '8.5');
+          subLabel.setAttribute('text-anchor', 'middle');
+          subLabel.setAttribute('fill', isSelected ? '#fbbf24' : ringGroup.color);
+          subLabel.setAttribute('font-size', '7.2');
+          subLabel.setAttribute('font-family', 'JetBrains Mono, monospace');
+          subLabel.textContent = item.scale.shortModeName;
+          g.appendChild(subLabel);
+
+          // Click to inspect, double-click to promote to Home
+          g.addEventListener('click', () => {
+            state.selectedNeighborId = item.scale.id;
+            state.activePresetId = null;
+            saveStateToStorage();
+            renderAll();
+          });
+
+          g.addEventListener('dblclick', () => {
+            promoteNeighborToHome(item.scale);
+          });
+
+          nodesLayer.appendChild(g);
+        });
+      });
+
+      // Render Center HOME Node
+      const homeGlow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      homeGlow.setAttribute('cx', cx);
+      homeGlow.setAttribute('cy', cy);
+      homeGlow.setAttribute('r', '58');
+      homeGlow.setAttribute('fill', 'url(#homeRadial)');
+      nodesLayer.appendChild(homeGlow);
+
+      const homeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      homeGroup.setAttribute('transform', `translate(${cx}, ${cy})`);
+      homeGroup.setAttribute('class', 'home-glow');
+      homeGroup.style.cursor = 'pointer';
+
+      const homeCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      homeCircle.setAttribute('r', '34');
+      homeCircle.setAttribute('fill', '#1c1710');
+      homeCircle.setAttribute('stroke', '#f59e0b');
+      homeCircle.setAttribute('stroke-width', '2.8');
+      homeGroup.appendChild(homeCircle);
+
+      const homeTag = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      homeTag.setAttribute('y', '-13');
+      homeTag.setAttribute('text-anchor', 'middle');
+      homeTag.setAttribute('fill', '#fbbf24');
+      homeTag.setAttribute('font-size', '7.5');
+      homeTag.setAttribute('font-weight', '700');
+      homeTag.setAttribute('letter-spacing', '1.2');
+      homeTag.textContent = 'HOME';
+      homeGroup.appendChild(homeTag);
+
+      const homeTitle = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      homeTitle.setAttribute('y', '3');
+      homeTitle.setAttribute('text-anchor', 'middle');
+      homeTitle.setAttribute('fill', '#ffffff');
+      homeTitle.setAttribute('font-size', '13');
+      homeTitle.setAttribute('font-weight', '700');
+      homeTitle.textContent = homeScale.tonicName;
+      homeGroup.appendChild(homeTitle);
+
+      const homeModeSub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      homeModeSub.setAttribute('y', '15');
+      homeModeSub.setAttribute('text-anchor', 'middle');
+      homeModeSub.setAttribute('fill', '#fcd34d');
+      homeModeSub.setAttribute('font-size', '8.5');
+      homeModeSub.textContent = homeScale.shortModeName;
+      homeGroup.appendChild(homeModeSub);
+
+      homeGroup.addEventListener('click', () => {
+        synth.playSequence(scaleToMidiNotes(homeScale), state.tempoMs);
+      });
+
+      nodesLayer.appendChild(homeGroup);
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING: INSPECTOR PANEL, SCALE COMPARISON & 4-NOTE BRIDGE ANALYZER
+     * ============================================================================
+     */
+
+    function renderInspector() {
+      const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+      let neighborScale = getScaleById(state.selectedNeighborId);
+
+      // Ensure neighbor isn't identical to Home
+      if (neighborScale.id === homeScale.id) {
+        const fallback = ALL_SCALES.find(s => s.id !== homeScale.id && analyzeModalRelationship(homeScale, s).ring === 1);
+        if (fallback) {
+          neighborScale = fallback;
+          state.selectedNeighborId = fallback.id;
+        }
+      }
+
+      const analysis = analyzeModalRelationship(homeScale, neighborScale);
+      const bridgePcSet = new Set(analysis.longestBridgePcs);
+
+      // Ring Badge Styling
+      const badgeEl = document.getElementById('neighborRingBadge');
+      const ringMeta = {
+        1: { text: 'Ring 1 • Closest Relative (7/7)', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+        2: { text: 'Ring 2 • Close Romantic Neighbor (6/7)', cls: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' },
+        3: { text: 'Ring 3 • Expressive 2-Note Neighbor (5/7)', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' },
+        4: { text: 'Outer Zone • Distant / Broken Sequence', cls: 'bg-slate-700/50 text-slate-300 border-slate-500/50' }
+      }[analysis.ring];
+
+      badgeEl.className = `text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${ringMeta.cls}`;
+      badgeEl.textContent = ringMeta.text;
+
+      document.getElementById('sharedCountBadge').textContent = `${analysis.sharedCount}/7 Shared Notes`;
+      document.getElementById('selectedNeighborTitle').textContent = neighborScale.fullName;
+      document.getElementById('selectedNeighborSubtitle').innerHTML = `Relative to <span class="text-amber-300 font-medium">${homeScale.fullName}</span>`;
+
+      // 4-Consecutive-Note Verdict Box
+      const verdictBox = document.getElementById('bridgeVerdictBox');
+      const verdictTitle = document.getElementById('bridgeVerdictTitle');
+      const seqChip = document.getElementById('bridgeSequenceChip');
+      const verdictExp = document.getElementById('bridgeVerdictExplanation');
+
+      const bridgeNoteNames = analysis.longestBridgePcs.map(pc => {
+        const found = homeScale.notes.find(n => n.pc === pc);
+        return found ? found.name : PITCH_NAMES_FLAT[pc];
+      });
+
+      seqChip.textContent = bridgeNoteNames.length > 0 ? bridgeNoteNames.join(' – ') : 'None';
+
+      if (analysis.isValidRomanticBridge) {
+        verdictBox.className = 'mt-3 p-3 rounded-xl border bg-emerald-950/30 border-emerald-500/35';
+        verdictTitle.className = 'text-xs font-bold text-emerald-300 flex items-center gap-1.5';
+        verdictTitle.textContent = `✓ Valid Romantic Bridge (${analysis.maxConsecutive} consecutive shared notes)`;
+        seqChip.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200';
+
+        if (analysis.ring === 1) {
+          verdictExp.innerHTML = `All <strong>7 pitches</strong> are identical in cyclic order. You can pivot melodies effortlessly between ${homeScale.fullName} and ${neighborScale.fullName} with zero chromatic friction.`;
+        } else {
+          const diffs = analysis.alteredNotes.map(a => `<strong class="text-amber-300">${a.to}</strong> (replaces ${a.from})`).join(', ');
+          verdictExp.innerHTML = `Preserves <strong>${analysis.maxConsecutive} consecutive notes</strong> in exact order before introducing ${diffs}, creating a smooth, nostalgic Romantic modulation.`;
+        }
+      } else {
+        verdictBox.className = 'mt-3 p-3 rounded-xl border bg-rose-950/30 border-rose-500/35';
+        verdictTitle.className = 'text-xs font-bold text-rose-300 flex items-center gap-1.5';
+        verdictTitle.textContent = `✗ Broken Sequence (Max ${analysis.maxConsecutive} consecutive — Distant)`;
+        seqChip.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-200';
+
+        const diffs = analysis.alteredNotes.map(a => `<strong class="text-rose-300">${a.to}</strong>`).join(', ');
+        verdictExp.innerHTML = `Although ${neighborScale.fullName} shares ${analysis.sharedCount} notes with ${homeScale.fullName}, the interrupting chromatic tones (${diffs}) break the 4-consecutive-note chain. Rarely used in Romantic-era harmony.`;
+      }
+
+      // Update Scale Headers & Chromatic Diff Label
+      document.getElementById('homeScaleLabel').textContent = homeScale.fullName;
+      document.getElementById('neighborScaleLabel').textContent = neighborScale.fullName;
+      document.getElementById('chromaticDiffLabel').textContent = analysis.alteredNotes.length === 0
+        ? '0 Altered Notes (Identical Set)'
+        : 'Color: ' + analysis.alteredNotes.map(a => `${a.from} → ${a.to}`).join(', ');
+
+      // Render 7 Note Pills for Home Scale
+      const homeRow = document.getElementById('homeScaleNotesRow');
+      homeRow.innerHTML = '';
+      homeScale.notes.forEach((n, idx) => {
+        const inBridge = bridgePcSet.has(n.pc) && analysis.maxConsecutive >= 4;
+        const inNeighbor = analysis.sharedSet.has(n.pc);
+        const pill = document.createElement('button');
+        pill.className = `py-2 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center ${
+          inBridge
+            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200'
+            : inNeighbor
+              ? 'bg-slate-800/80 border-slate-600 text-slate-200'
+              : 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+        }`;
+        pill.innerHTML = `
+          <span class="text-xs sm:text-sm font-bold">${n.name}</span>
+          <span class="text-[9px] font-mono opacity-65 mt-0.5">${n.degree}</span>
+        `;
+        pill.title = `Play ${n.name}`;
+        pill.addEventListener('click', () => {
+          const midi = scaleToMidiNotes(homeScale)[idx];
+          synth.playNote(midi, 0.75, 0.8);
+        });
+        homeRow.appendChild(pill);
+      });
+
+      // Render 7 Note Pills for Neighbor Scale
+      const neighborRow = document.getElementById('neighborScaleNotesRow');
+      neighborRow.innerHTML = '';
+      neighborScale.notes.forEach((n, idx) => {
+        const inBridge = bridgePcSet.has(n.pc) && analysis.maxConsecutive >= 4;
+        const inHome = analysis.sharedSet.has(n.pc);
+        const pill = document.createElement('button');
+        pill.className = `py-2 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center ${
+          inBridge
+            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200'
+            : inHome
+              ? 'bg-slate-800/80 border-slate-600 text-slate-200'
+              : 'bg-rose-500/20 border-rose-500/60 text-rose-200 shadow-sm shadow-rose-950'
+        }`;
+        pill.innerHTML = `
+          <span class="text-xs sm:text-sm font-bold">${n.name}</span>
+          <span class="text-[9px] font-mono opacity-65 mt-0.5">${inHome ? 'Shared' : 'Color!'}</span>
+        `;
+        pill.title = `Play ${n.name}`;
+        pill.addEventListener('click', () => {
+          const midi = scaleToMidiNotes(neighborScale)[idx];
+          synth.playNote(midi, 0.75, 0.8);
+        });
+        neighborRow.appendChild(pill);
+      });
+
+      // Render Cyclic Order & Consecutive Sequence Alignment Strip
+      const alignContainer = document.getElementById('bridgeAlignmentVisual');
+      alignContainer.innerHTML = '';
+
+      // Show Home's 7 notes in order and indicate which form the continuous bridge vs where it breaks
+      homeScale.notes.forEach((n, idx) => {
+        const isShared = analysis.sharedSet.has(n.pc);
+        const isPartOfLongest = bridgePcSet.has(n.pc) && analysis.maxConsecutive >= 4;
+
+        const chip = document.createElement('div');
+        chip.className = `px-2 py-1 rounded-lg text-xs font-mono font-semibold border flex items-center gap-1 ${
+          isPartOfLongest
+            ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+            : isShared
+              ? 'bg-slate-800 border-slate-600 text-slate-300'
+              : 'bg-rose-950/60 border-rose-500/40 text-rose-300 line-through opacity-80'
+        }`;
+        chip.textContent = n.name;
+        alignContainer.appendChild(chip);
+
+        if (idx < 6) {
+          const arrow = document.createElement('span');
+          arrow.className = 'text-[10px] text-slate-600';
+          arrow.textContent = '→';
+          alignContainer.appendChild(arrow);
+        }
+      });
+
+      // Update Synth Button Subtitles
+      document.getElementById('playHomeSub').textContent = homeScale.shortLabel;
+      document.getElementById('playNeighborSub').textContent = neighborScale.shortLabel;
+      document.getElementById('playBridgeSub').textContent = analysis.isValidRomanticBridge
+        ? `${analysis.maxConsecutive}-Note Pivot`
+        : 'Broken Seq Demo';
+
+      // Update Pin Favorite & Saved Melodic Walk UI
+      renderFavoritesAndPath(neighborScale);
+
+      // Update Mini Piano Keyboard
+      renderPianoKeyboard(homeScale, neighborScale, analysis);
+    }
+
+    function renderFavoritesAndPath(currentNeighborScale) {
+      const isFav = state.pinnedFavorites.includes(currentNeighborScale.id);
+      const favBtn = document.getElementById('toggleFavoriteBtn');
+      const favIcon = document.getElementById('favoriteStarIcon');
+      const favLabel = document.getElementById('favoriteBtnLabel');
+
+      if (isFav) {
+        favBtn.classList.add('bg-amber-500/20', 'border-amber-400/60', 'text-amber-200');
+        favIcon.textContent = '★';
+        favIcon.className = 'text-amber-400';
+        favLabel.textContent = 'Pinned';
+      } else {
+        favBtn.classList.remove('bg-amber-500/20', 'border-amber-400/60', 'text-amber-200');
+        favIcon.textContent = '☆';
+        favIcon.className = 'text-slate-400';
+        favLabel.textContent = 'Pin Favorite';
+      }
+
+      // Render Pinned Favorites List
+      const favListEl = document.getElementById('pinnedFavoritesList');
+      const favCountEl = document.getElementById('favoritesCountLabel');
+      favCountEl.textContent = `${state.pinnedFavorites.length} pinned`;
+      favListEl.innerHTML = '';
+
+      if (state.pinnedFavorites.length === 0) {
+        favListEl.innerHTML = `<span class="text-[11px] text-slate-500 italic">Click “Pin Favorite” above to bookmark neighbors.</span>`;
+      } else {
+        const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+        state.pinnedFavorites.forEach(scaleId => {
+          const sc = getScaleById(scaleId);
+          const rel = analyzeModalRelationship(homeScale, sc);
+          const isSelected = sc.id === currentNeighborScale.id;
+
+          const chip = document.createElement('div');
+          chip.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium border transition ${
+            isSelected
+              ? 'bg-amber-500/25 border-amber-400 text-amber-100'
+              : 'bg-[#171f30] hover:bg-[#1f2940] border-slate-700 text-slate-200'
+          }`;
+
+          const selectBtn = document.createElement('button');
+          selectBtn.className = 'cursor-pointer flex items-center gap-1';
+          selectBtn.innerHTML = `<span>${sc.shortLabel}</span><span class="text-[9px] font-mono opacity-65">R${rel.ring}</span>`;
+          selectBtn.addEventListener('click', () => {
+            state.selectedNeighborId = sc.id;
+            if (rel.ring === 4) {
+              state.showDistant = true;
+              updateDistantToggleUI();
+            }
+            state.activePresetId = null;
+            saveStateToStorage();
+            renderAll();
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'text-slate-400 hover:text-rose-400 ml-0.5 cursor-pointer text-[10px]';
+          removeBtn.textContent = '✕';
+          removeBtn.title = 'Unpin';
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.pinnedFavorites = state.pinnedFavorites.filter(id => id !== sc.id);
+            saveStateToStorage();
+            renderFavoritesAndPath(currentNeighborScale);
+          });
+
+          chip.appendChild(selectBtn);
+          chip.appendChild(removeBtn);
+          favListEl.appendChild(chip);
+        });
+      }
+
+      // Render Saved Melodic Walk Sequence
+      const pathListEl = document.getElementById('melodicPathList');
+      const playPathBtn = document.getElementById('playPathBtn');
+      const clearPathBtn = document.getElementById('clearPathBtn');
+      pathListEl.innerHTML = '';
+
+      if (state.melodicPath.length === 0) {
+        playPathBtn.classList.add('hidden');
+        clearPathBtn.classList.add('hidden');
+        pathListEl.innerHTML = `<span class="text-[11px] text-slate-500 italic">Build a modulation path (e.g., G Min → D Phr.Dom → G Min).</span>`;
+      } else {
+        playPathBtn.classList.remove('hidden');
+        clearPathBtn.classList.remove('hidden');
+
+        state.melodicPath.forEach((scaleId, idx) => {
+          const sc = getScaleById(scaleId);
+          const stepChip = document.createElement('button');
+          stepChip.className = 'px-2 py-0.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-[11px] font-mono cursor-pointer transition';
+          stepChip.textContent = `${idx + 1}. ${sc.shortLabel}`;
+          stepChip.title = `Click to inspect ${sc.fullName} (or right-click to remove step)`;
+          stepChip.addEventListener('click', () => {
+            const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+            if (sc.id !== homeScale.id) {
+              state.selectedNeighborId = sc.id;
+              const rel = analyzeModalRelationship(homeScale, sc);
+              if (rel.ring === 4) {
+                state.showDistant = true;
+                updateDistantToggleUI();
+              }
+              saveStateToStorage();
+              renderAll();
+            } else {
+              synth.playSequence(scaleToMidiNotes(sc), state.tempoMs);
+            }
+          });
+          stepChip.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            state.melodicPath.splice(idx, 1);
+            saveStateToStorage();
+            renderFavoritesAndPath(currentNeighborScale);
+          });
+
+          pathListEl.appendChild(stepChip);
+
+          if (idx < state.melodicPath.length - 1) {
+            const arrow = document.createElement('span');
+            arrow.className = 'text-[10px] text-slate-500';
+            arrow.textContent = '→';
+            pathListEl.appendChild(arrow);
+          }
+        });
+      }
+    }
+
+    /**
+     * ============================================================================
+     * INTERACTIVE 2-OCTAVE MINI PIANO KEYBOARD
+     * ============================================================================
+     */
+
+    function renderPianoKeyboard(homeScale, neighborScale, analysis) {
+      const container = document.getElementById('pianoKeyboard');
+      container.innerHTML = '';
+
+      const homeSet = new Set(homeScale.pitchClasses);
+      const neighborSet = new Set(neighborScale.pitchClasses);
+      const bridgeSet = new Set(analysis.maxConsecutive >= 4 ? analysis.longestBridgePcs : []);
+
+      // 2 Octaves from C4 (60) to B5 (83) -> 14 white keys
+      const startMidi = 60;
+      const totalSemitones = 24;
+      const whiteKeySemis = [0, 2, 4, 5, 7, 9, 11];
+
+      const whiteKeys = [];
+      const blackKeys = [];
+
+      for (let i = 0; i < totalSemitones; i++) {
+        const midi = startMidi + i;
+        const pc = midi % 12;
+        if (whiteKeySemis.includes(pc)) {
+          whiteKeys.push({ midi, pc, whiteIndex: whiteKeys.length });
+        } else {
+          blackKeys.push({ midi, pc, leftWhiteIndex: whiteKeys.length - 1 });
+        }
+      }
+
+      const whiteWidthPct = 100 / whiteKeys.length;
+
+      // Render White Keys
+      whiteKeys.forEach(wk => {
+        const keyBtn = document.createElement('button');
+        keyBtn.dataset.midi = wk.midi;
+        const inBridge = bridgeSet.has(wk.pc);
+        const inHome = homeSet.has(wk.pc);
+        const inNeighbor = neighborSet.has(wk.pc);
+
+        let bgClass = 'bg-slate-100 hover:bg-white text-slate-700';
+        let dotColor = '';
+        if (inBridge) {
+          bgClass = 'bg-emerald-100 hover:bg-emerald-50 text-emerald-950';
+          dotColor = 'bg-emerald-500';
+        } else if (inNeighbor && !inHome) {
+          bgClass = 'bg-rose-200 hover:bg-rose-100 text-rose-950';
+          dotColor = 'bg-rose-500';
+        } else if (inHome && !inNeighbor) {
+          bgClass = 'bg-amber-100 hover:bg-amber-50 text-amber-950';
+          dotColor = 'bg-amber-500';
+        } else if (inHome && inNeighbor) {
+          bgClass = 'bg-slate-200 hover:bg-white text-slate-900';
+          dotColor = 'bg-indigo-400';
+        }
+
+        keyBtn.className = `piano-white absolute top-0 bottom-0 border-r border-slate-400/80 flex flex-col justify-end items-center pb-1.5 cursor-pointer ${bgClass}`;
+        keyBtn.style.left = `${wk.whiteIndex * whiteWidthPct}%`;
+        keyBtn.style.width = `${whiteWidthPct}%`;
+
+        const noteLabel = PITCH_NAMES_FLAT[wk.pc];
+        keyBtn.innerHTML = `
+          ${dotColor ? `<span class="w-2 h-2 rounded-full ${dotColor} mb-1"></span>` : ''}
+          <span class="text-[9px] font-mono font-bold">${noteLabel}</span>
+        `;
+
+        keyBtn.addEventListener('mousedown', () => synth.playNote(wk.midi, 0.8, 0.8));
+        keyBtn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          synth.playNote(wk.midi, 0.8, 0.8);
+        });
+
+        container.appendChild(keyBtn);
+      });
+
+      // Render Black Keys
+      const blackWidthPct = whiteWidthPct * 0.62;
+      blackKeys.forEach(bk => {
+        const keyBtn = document.createElement('button');
+        keyBtn.dataset.midi = bk.midi;
+        const inBridge = bridgeSet.has(bk.pc);
+        const inHome = homeSet.has(bk.pc);
+        const inNeighbor = neighborSet.has(bk.pc);
+
+        let bgClass = 'bg-slate-900 hover:bg-slate-800 border-slate-700';
+        let dotColor = '';
+        if (inBridge) {
+          bgClass = 'bg-emerald-900 hover:bg-emerald-800 border-emerald-400';
+          dotColor = 'bg-emerald-400';
+        } else if (inNeighbor && !inHome) {
+          bgClass = 'bg-rose-900 hover:bg-rose-800 border-rose-400';
+          dotColor = 'bg-rose-400';
+        } else if (inHome && !inNeighbor) {
+          bgClass = 'bg-amber-900 hover:bg-amber-800 border-amber-400';
+          dotColor = 'bg-amber-400';
+        } else if (inHome && inNeighbor) {
+          bgClass = 'bg-indigo-950 hover:bg-indigo-900 border-indigo-400';
+          dotColor = 'bg-indigo-400';
+        }
+
+        const leftPct = (bk.leftWhiteIndex + 1) * whiteWidthPct - (blackWidthPct / 2);
+        keyBtn.className = `piano-black absolute top-0 h-[60%] rounded-b-md border z-10 flex flex-col justify-end items-center pb-1.5 cursor-pointer shadow-md ${bgClass}`;
+        keyBtn.style.left = `${leftPct}%`;
+        keyBtn.style.width = `${blackWidthPct}%`;
+
+        if (dotColor) {
+          keyBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>`;
+        }
+
+        keyBtn.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          synth.playNote(bk.midi, 0.8, 0.8);
+        });
+        keyBtn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          synth.playNote(bk.midi, 0.8, 0.8);
+        });
+
+        container.appendChild(keyBtn);
+      });
+    }
+
+    function updateKeyboardHighlights() {
+      const keys = document.querySelectorAll('#pianoKeyboard button');
+      keys.forEach(btn => {
+        const midi = Number(btn.dataset.midi);
+        if (state.activeNotes.has(midi)) {
+          btn.classList.add('active-note', 'ring-2', 'ring-amber-400');
+        } else {
+          btn.classList.remove('active-note', 'ring-2', 'ring-amber-400');
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * INITIALIZATION, CONTROLS & PRESET HANDLERS
+     * ============================================================================
+     */
+
+    function renderHomePickers() {
+      const tonicContainer = document.getElementById('homeTonicButtons');
+      const modeContainer = document.getElementById('homeModeButtons');
+      tonicContainer.innerHTML = '';
+      modeContainer.innerHTML = '';
+
+      TONIC_SPELLING.forEach(t => {
+        const isSelected = t.pc === state.homeTonic;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+          isSelected
+            ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-sm'
+            : 'bg-[#141a26] hover:bg-[#1c2436] border-slate-800 text-slate-300'
+        }`;
+        btn.textContent = t.label;
+        btn.addEventListener('click', () => {
+          state.homeTonic = t.pc;
+          state.activePresetId = null;
+          saveStateToStorage();
+          renderAll();
+        });
+        tonicContainer.appendChild(btn);
+      });
+
+      MODE_DEFINITIONS.forEach(m => {
+        const isSelected = m.id === state.homeMode;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+          isSelected
+            ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-sm'
+            : 'bg-[#141a26] hover:bg-[#1c2436] border-slate-800 text-slate-300'
+        }`;
+        btn.textContent = m.name;
+        btn.addEventListener('click', () => {
+          state.homeMode = m.id;
+          state.activePresetId = null;
+          saveStateToStorage();
+          renderAll();
+        });
+        modeContainer.appendChild(btn);
+      });
+    }
+
+    function renderPresets() {
+      const container = document.getElementById('presetsContainer');
+      container.innerHTML = '';
+
+      DIALOGUE_PRESETS.forEach(preset => {
+        const isActive = state.activePresetId === preset.id;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+          isActive
+            ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-sm'
+            : 'bg-[#141a26] hover:bg-[#1c2436] border-slate-800 text-slate-300'
+        }`;
+        btn.textContent = preset.label;
+        btn.addEventListener('click', () => {
+          state.homeTonic = preset.homeTonic;
+          state.homeMode = preset.homeMode;
+          state.selectedNeighborId = `${preset.neighborTonic}_${preset.neighborMode}`;
+          state.showDistant = preset.showDistant;
+          state.activePresetId = preset.id;
+          state.customQuote = preset.quote;
+
+          document.getElementById('dialogueInsightText').textContent = preset.quote;
+
+          saveStateToStorage();
+          updateDistantToggleUI();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function syncAllControlStates() {
+      // Sync Ring Filter Buttons
+      document.querySelectorAll('.ring-filter-btn').forEach(b => {
+        if (b.dataset.ring === state.ringFilter) {
+          b.classList.add('bg-slate-700/70', 'text-white');
+        } else {
+          b.classList.remove('bg-slate-700/70', 'text-white');
+        }
+      });
+
+      // Sync Tempo Buttons
+      document.querySelectorAll('.tempo-btn').forEach(b => {
+        if (Number(b.dataset.tempo) === state.tempoMs) {
+          b.classList.add('bg-amber-500/25', 'text-amber-200');
+          b.classList.remove('text-slate-400');
+        } else {
+          b.classList.remove('bg-amber-500/25', 'text-amber-200');
+          b.classList.add('text-slate-400');
+        }
+      });
+
+      // Sync Distant Toggle & Dialogue Quote
+      updateDistantToggleUI();
+      document.getElementById('dialogueInsightText').textContent = state.customQuote;
+    }
+
+    function updateDistantToggleUI() {
+      const btn = document.getElementById('toggleDistantBtn');
+      const label = document.getElementById('toggleDistantLabel');
+      if (state.showDistant) {
+        btn.classList.add('bg-slate-700/80', 'text-white', 'border-slate-400');
+        label.textContent = 'Hide Distant (C Maj)';
+      } else {
+        btn.classList.remove('bg-slate-700/80', 'text-white', 'border-slate-400');
+        label.textContent = 'Show Distant (C Maj)';
+      }
+    }
+
+    function promoteNeighborToHome(neighborScale) {
+      state.homeTonic = neighborScale.tonicPc;
+      state.homeMode = neighborScale.modeId;
+
+      // Pick a Ring 1 relative as the new inspected neighbor
+      const nextNeighbor = ALL_SCALES.find(s => s.id !== neighborScale.id && analyzeModalRelationship(neighborScale, s).ring === 1);
+      if (nextNeighbor) {
+        state.selectedNeighborId = nextNeighbor.id;
+      }
+      state.activePresetId = null;
+      saveStateToStorage();
+      showToast(`Moved Home Center to ${neighborScale.fullName}`);
+      renderAll();
+    }
+
+    function randomizeHomeKey() {
+      const currentHomeId = `${state.homeTonic}_${state.homeMode}`;
+      const candidates = ALL_SCALES.filter(s => s.id !== currentHomeId);
+      const randomHome = candidates[Math.floor(Math.random() * candidates.length)];
+
+      state.homeTonic = randomHome.tonicPc;
+      state.homeMode = randomHome.modeId;
+      state.activePresetId = null;
+
+      // Select a random close Romantic neighbor (Ring 1 or Ring 2) to inspect
+      const closeNeighbors = ALL_SCALES.filter(s => {
+        if (s.id === randomHome.id) return false;
+        const rel = analyzeModalRelationship(randomHome, s);
+        return rel.ring === 1 || rel.ring === 2;
+      });
+      if (closeNeighbors.length > 0) {
+        const pickedNeighbor = closeNeighbors[Math.floor(Math.random() * closeNeighbors.length)];
+        state.selectedNeighborId = pickedNeighbor.id;
+      }
+
+      saveStateToStorage();
+      renderAll();
+      showToast(`Rolled new Home: ${randomHome.fullName}`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function renderAll() {
+      renderHomePickers();
+      renderPresets();
+      renderRadar();
+      renderInspector();
+    }
+
+    // Bind UI Events
+    document.addEventListener('DOMContentLoaded', () => {
+      const restored = loadStateFromStorage();
+      syncAllControlStates();
+      renderAll();
+
+      if (restored) {
+        const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+        const neighborScale = getScaleById(state.selectedNeighborId);
+        showToast(`Resumed session: ${homeScale.fullName} → ${neighborScale.fullName}`);
+      }
+
+      // Reset to Default Button
+      document.getElementById('resetDefaultBtn').addEventListener('click', resetStateToDefault);
+
+      // Randomize Home Key Dice Button
+      document.getElementById('randomizeHomeBtn').addEventListener('click', randomizeHomeKey);
+
+      // Pin Favorite Toggle Button
+      document.getElementById('toggleFavoriteBtn').addEventListener('click', () => {
+        const id = state.selectedNeighborId;
+        if (state.pinnedFavorites.includes(id)) {
+          state.pinnedFavorites = state.pinnedFavorites.filter(item => item !== id);
+          showToast('Removed from Pinned Favorites');
+        } else {
+          state.pinnedFavorites.push(id);
+          showToast(`Pinned ${getScaleById(id).fullName}`);
+        }
+        saveStateToStorage();
+        renderFavoritesAndPath(getScaleById(id));
+      });
+
+      // Add to Melodic Walk Sequence Button
+      document.getElementById('addToPathBtn').addEventListener('click', () => {
+        const homeId = `${state.homeTonic}_${state.homeMode}`;
+        if (state.melodicPath.length === 0) {
+          state.melodicPath.push(homeId);
+        }
+        state.melodicPath.push(state.selectedNeighborId);
+        saveStateToStorage();
+        renderFavoritesAndPath(getScaleById(state.selectedNeighborId));
+        showToast(`Added ${getScaleById(state.selectedNeighborId).shortLabel} to Modal Walk`);
+      });
+
+      // Play Saved Melodic Walk Sequence
+      document.getElementById('playPathBtn').addEventListener('click', () => {
+        if (state.melodicPath.length === 0) return;
+        const combinedMidis = [];
+        state.melodicPath.forEach(scaleId => {
+          const sc = getScaleById(scaleId);
+          // Play tonic + characteristic 4-note motif for each step in the walk
+          const notes = scaleToMidiNotes(sc).slice(0, 5);
+          combinedMidis.push(...notes);
+        });
+        synth.playSequence(combinedMidis, Math.max(180, state.tempoMs - 40));
+      });
+
+      // Clear Saved Melodic Walk Sequence
+      document.getElementById('clearPathBtn').addEventListener('click', () => {
+        state.melodicPath = [];
+        saveStateToStorage();
+        renderFavoritesAndPath(getScaleById(state.selectedNeighborId));
+        showToast('Cleared Saved Modal Walk');
+      });
+
+      // Tempo Button Pickers
+      document.querySelectorAll('.tempo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tempoMs = Number(btn.dataset.tempo);
+          syncAllControlStates();
+          saveStateToStorage();
+        });
+      });
+
+      // Ring Filter Buttons
+      document.querySelectorAll('.ring-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ringFilter = btn.dataset.ring;
+          syncAllControlStates();
+          saveStateToStorage();
+          renderRadar();
+        });
+      });
+
+      // Distant Toggle Button
+      document.getElementById('toggleDistantBtn').addEventListener('click', () => {
+        state.showDistant = !state.showDistant;
+        updateDistantToggleUI();
+        saveStateToStorage();
+        renderRadar();
+      });
+
+      // Mode Search / Quick Tester
+      const searchInput = document.getElementById('modeSearchInput');
+      const dropdown = document.getElementById('searchDropdown');
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          dropdown.classList.add('hidden');
+          return;
+        }
+        const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+        const matches = ALL_SCALES.filter(s =>
+          s.id !== homeScale.id &&
+          (s.fullName.toLowerCase().includes(q) || s.shortLabel.toLowerCase().includes(q))
+        ).slice(0, 12);
+
+        dropdown.innerHTML = '';
+        if (matches.length === 0) {
+          dropdown.innerHTML = `<div class="px-3 py-2 text-xs text-slate-500">No matching mode found</div>`;
+        } else {
+          matches.forEach(m => {
+            const rel = analyzeModalRelationship(homeScale, m);
+            const row = document.createElement('button');
+            row.className = 'w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 flex items-center justify-between text-xs transition cursor-pointer';
+            row.innerHTML = `
+              <span class="font-medium text-slate-200">${m.fullName}</span>
+              <span class="text-[10px] font-mono ${rel.isValidRomanticBridge ? 'text-emerald-400' : 'text-rose-400'}">
+                ${rel.ring === 4 ? 'Distant' : 'Ring ' + rel.ring} (${rel.maxConsecutive} consec)
+              </span>
+            `;
+            row.addEventListener('click', () => {
+              state.selectedNeighborId = m.id;
+              state.activePresetId = null;
+              if (rel.ring === 4) {
+                state.showDistant = true;
+                updateDistantToggleUI();
+              }
+              dropdown.classList.add('hidden');
+              searchInput.value = '';
+              saveStateToStorage();
+              renderAll();
+            });
+            dropdown.appendChild(row);
+          });
+        }
+        dropdown.classList.remove('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+
+      // Promote Neighbor to Home button
+      document.getElementById('promoteToHomeBtn').addEventListener('click', () => {
+        const neighborScale = getScaleById(state.selectedNeighborId);
+        promoteNeighborToHome(neighborScale);
+      });
+
+      // Audio Playback Buttons
+      document.getElementById('playHomeBtn').addEventListener('click', () => {
+        const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+        synth.playSequence(scaleToMidiNotes(homeScale), state.tempoMs);
+      });
+
+      document.getElementById('playNeighborBtn').addEventListener('click', () => {
+        const neighborScale = getScaleById(state.selectedNeighborId);
+        synth.playSequence(scaleToMidiNotes(neighborScale), state.tempoMs);
+      });
+
+      document.getElementById('playBridgeBtn').addEventListener('click', () => {
+        const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+        const neighborScale = getScaleById(state.selectedNeighborId);
+        const analysis = analyzeModalRelationship(homeScale, neighborScale);
+
+        // Play the consecutive shared bridge notes leading into the neighbor's signature color note(s)!
+        const baseMidi = 60;
+        const bridgeMidis = [];
+        let lastMidi = baseMidi - 1;
+        analysis.longestBridgePcs.forEach(pc => {
+          let m = baseMidi + pc;
+          while (m <= lastMidi) m += 12;
+          bridgeMidis.push(m);
+          lastMidi = m;
+        });
+
+        // Append the Neighbor's signature color note(s) and Neighbor tonic resolution
+        analysis.alteredNotes.forEach(alt => {
+          let m = baseMidi + alt.pc;
+          while (m <= lastMidi) m += 12;
+          bridgeMidis.push(m);
+          lastMidi = m;
+        });
+
+        let tonicRes = baseMidi + neighborScale.tonicPc;
+        while (tonicRes <= lastMidi) tonicRes += 12;
+        bridgeMidis.push(tonicRes);
+
+        synth.playSequence(bridgeMidis, state.tempoMs);
+      });
+
+      // Theory Modal Toggle
+      const theoryModal = document.getElementById('theoryModal');
+      document.getElementById('theoryModalBtn').addEventListener('click', () => theoryModal.classList.remove('hidden'));
+      document.getElementById('closeTheoryModalBtn').addEventListener('click', () => theoryModal.classList.add('hidden'));
+      document.getElementById('closeTheoryModalBtn2').addEventListener('click', () => theoryModal.classList.add('hidden'));
+
+      // Export Modal Map Summary
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const homeScale = getScaleById(`${state.homeTonic}_${state.homeMode}`);
+        const neighborScale = getScaleById(state.selectedNeighborId);
+        const analysis = analyzeModalRelationship(homeScale, neighborScale);
+
+        const bridgeNames = analysis.longestBridgePcs.map(pc => {
+          const n = homeScale.notes.find(x => x.pc === pc);
+          return n ? n.name : PITCH_NAMES_FLAT[pc];
+        }).join(' - ');
+
+        const summary = [
+          `MODAL MAPPER — THE COMPOSER'S MINDSET (ROMANTIC & NOSTALGIC EDITION)`,
+          `====================================================================`,
+          `Home Mode:      ${homeScale.fullName} (${homeScale.notes.map(n => n.name).join(', ')})`,
+          `Selected Mode:  ${neighborScale.fullName} (${neighborScale.notes.map(n => n.name).join(', ')})`,
+          `Classification: Ring ${analysis.ring} (${analysis.sharedCount}/7 Shared Notes)`,
+          `4-Note Rule:    ${analysis.isValidRomanticBridge ? 'VALID ROMANTIC BRIDGE' : 'BROKEN SEQUENCE (DISTANT)'} — Max ${analysis.maxConsecutive} consecutive notes`,
+          `Bridge Notes:   ${bridgeNames || 'None'}`,
+          `Altered Color:  ${analysis.alteredNotes.length ? analysis.alteredNotes.map(a => `${a.from} -> ${a.to}`).join(', ') : 'None (Identical Pitch Set)'}`
+        ].join('\n');
+
+        const blob = new Blob([summary], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Modal_Map_${homeScale.tonicName}_${homeScale.shortModeName}_to_${neighborScale.tonicName}_${neighborScale.shortModeName}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported Modal Map & Bridge Summary (.txt)');
+      });
+    });
+  </script>
+</body>
+</html>

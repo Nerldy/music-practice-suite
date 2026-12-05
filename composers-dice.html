@@ -292,41 +292,92 @@
         </div>
       </div>
 
-      <!-- Right 4 Cols: Adventurousness Slider -->
+      <!-- Right 4 Cols: Neighbor Algorithm Mode & Adventurousness / Shared-Note Stray Slider -->
       <div class="lg:col-span-4 flex flex-col justify-between bg-[#0d1017] border border-white/[0.06] rounded-xl p-4 space-y-3">
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <label for="adventureSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Harmonic Adventurousness</label>
-            <div class="flex items-center gap-1.5">
-              <span id="adventureBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
-                Lvl 2
-              </span>
-              <button type="button" onclick="rollAdventureOnly()"
-                title="Randomize Adventurousness level (does not re-roll keys until you roll Neighbors or All)"
-                class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/5 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-200 border border-white/10 hover:border-indigo-400/30 transition flex items-center gap-1 active:scale-95">
-                <span>🎲</span>
+        <!-- Algorithm Switcher: Classical/Theory vs Shared-Note Stray -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Neighbor Algorithm</span>
+            <div class="inline-flex p-0.5 rounded-lg bg-[#090c12] border border-white/[0.08]">
+              <button id="algoTheoryBtn" type="button" onclick="setNeighborAlgorithm('theory')"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold transition bg-indigo-500/25 text-indigo-200 border border-indigo-400/35">
+                Theory &amp; Mediants
+              </button>
+              <button id="algoSharedBtn" type="button" onclick="setNeighborAlgorithm('sharedNotes')"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold transition text-slate-400 hover:text-slate-200">
+                Shared-Note Stray
               </button>
             </div>
           </div>
-          <p id="adventureTitle" class="text-sm font-semibold text-white">Romantic Modal Interchange</p>
-          <p id="adventureDesc" class="text-xs text-slate-400 mt-0.5 leading-relaxed">
-            Parallel modes, Dorian subdominant, Mixolydian ♭VII, and Phrygian Dominant secondary tensions.
-          </p>
+
+          <!-- CONTROL A: Harmonic Adventurousness (Theory Mode) -->
+          <div id="theorySliderBox" class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="adventureSlider" class="text-xs font-semibold text-slate-300">Harmonic Adventurousness</label>
+              <div class="flex items-center gap-1.5">
+                <span id="adventureBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
+                  Lvl 2
+                </span>
+                <button type="button" onclick="rollAdventureOnly()"
+                  title="Randomize Adventurousness level (does not re-roll keys until you roll Neighbors or All)"
+                  class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/5 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-200 border border-white/10 hover:border-indigo-400/30 transition flex items-center gap-1 active:scale-95">
+                  <span>🎲</span>
+                </button>
+              </div>
+            </div>
+            <p id="adventureTitle" class="text-sm font-semibold text-white">Romantic Modal Interchange</p>
+            <p id="adventureDesc" class="text-xs text-slate-400 leading-relaxed">
+              Parallel modes, Dorian subdominant, Mixolydian ♭VII, and Phrygian Dominant secondary tensions.
+            </p>
+            <div class="pt-1">
+              <input id="adventureSlider" type="range" min="1" max="5" step="1" value="2" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-0.5">
+                <span>1·Diatonic</span>
+                <span>2·Modal</span>
+                <span>3·Mediant</span>
+                <span>4·Symm</span>
+                <span>5·Exotic</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTROL B: Shared-Note Stray Slider (Pitch-Intersection Mode) -->
+          <div id="sharedNotesSliderBox" class="hidden space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="sharedNotesSlider" class="text-xs font-semibold text-slate-300">Shared Home Notes</label>
+              <div class="flex items-center gap-1.5">
+                <span id="sharedNotesBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">
+                  5 / 7 Shared
+                </span>
+                <button type="button" onclick="rollSharedNotesOnly()"
+                  title="Randomize Shared Notes count (does not re-roll keys until you roll Neighbors or All)"
+                  class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-200 border border-white/10 hover:border-emerald-400/30 transition flex items-center gap-1 active:scale-95">
+                  <span>🎲</span>
+                </button>
+              </div>
+            </div>
+            <p id="sharedNotesTitle" class="text-sm font-semibold text-white">5 Shared Home Notes • 2 Stray</p>
+            <p id="sharedNotesDesc" class="text-xs text-slate-400 leading-relaxed">
+              Starts from different roots while keeping 5 exact pitches from your Home Key and straying 2 notes.
+            </p>
+            <div class="pt-1">
+              <input id="sharedNotesSlider" type="range" min="1" max="7" step="1" value="5" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-0.5">
+                <span>7·All Home</span>
+                <span>6·1 Stray</span>
+                <span>5·2 Stray</span>
+                <span>4·3 Stray</span>
+                <span>3</span>
+                <span>2</span>
+                <span>1·Far</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="pt-1">
-          <input id="adventureSlider" type="range" min="1" max="5" step="1" value="2" class="w-full" />
-          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-0.5">
-            <span>1·Diatonic</span>
-            <span>2·Modal</span>
-            <span>3·Mediant</span>
-            <span>4·Symmetrical</span>
-            <span>5·Exotic</span>
-          </div>
-          <p class="text-[10px] text-slate-500 mt-2">
-            Slider sets target distance for future rolls — active keys stay locked until rolled.
-          </p>
-        </div>
+        <p class="text-[10px] text-slate-500 pt-1 border-t border-white/[0.05]">
+          Slider sets target rule for future rolls — active keys stay locked until rolled.
+        </p>
       </div>
     </section>
 
@@ -1455,8 +1506,13 @@
         const existing = existingNeighbors[i];
         if (existing && existing.pinned) {
           finalNeighbors[i] = existing;
-          usedSignatures.add(`${existing.pc}-${existing.modeKey}`);
+          usedSignatures.add(`${existing.pc}-${existing.modeKey}-${existing.customIntervals ? existing.customIntervals.join(',') : ''}`);
         }
+      }
+
+      // If user selected the Shared-Note Stray Algorithm, generate neighbors by intersecting Home pitch classes!
+      if (appState.neighborAlgo === 'sharedNotes') {
+        return generateSharedNoteStrayNeighbors(homeTonic, homeModeKey, appState.sharedNotesCount, finalNeighbors, usedSignatures, homeObj);
       }
 
       let poolIdx = 0;
@@ -1466,6 +1522,152 @@
         while (poolIdx < weightedPool.length) {
           const cand = weightedPool[poolIdx++];
           const sig = `${cand.pc}-${cand.modeKey}`;
+          if (!usedSignatures.has(sig)) {
+            usedSignatures.add(sig);
+            finalNeighbors[i] = {
+              ...cand,
+              pinned: false,
+              colorIdx: i
+            };
+            break;
+          }
+        }
+      }
+
+      return finalNeighbors;
+    }
+
+    /**
+     * ============================================================================
+     * SHARED-NOTE STRAY ALGORITHM
+     * ============================================================================
+     * Generates 7 neighbors starting on DIFFERENT roots from the Home Key where:
+     * - Exactly `targetSharedCount` (or closest achievable) notes belong to the Home Key's pitch set
+     * - The remaining notes stray outside the Home Key (or are synthesized into a valid scale on that new root)
+     */
+    function generateSharedNoteStrayNeighbors(homeTonic, homeModeKey, targetSharedCount, finalNeighbors, usedSignatures, homeObj = null) {
+      const homeDef = resolveModeDefinition(homeObj || { tonicId: homeTonic.id, modeKey: homeModeKey });
+      const homePitchSet = new Set(homeDef.intervals.map(iv => (homeTonic.pc + iv) % 12));
+      const homeSize = homePitchSet.size;
+      const desiredShared = Math.min(targetSharedCount, homeSize);
+
+      const candidateModes = Object.keys(MODES).filter(k => k !== 'minorDual');
+      const matchedPool = [];
+
+      // 1. Scan all 11 non-home roots x all modes for exact or near pitch-intersection matches
+      for (let offset = 1; offset < 12; offset++) {
+        const candTonic = getTonicAtOffset(homeTonic, offset, null);
+        for (const mKey of candidateModes) {
+          const mObj = MODES[mKey];
+          const candPcs = mObj.intervals.map(iv => (candTonic.pc + iv) % 12);
+          const sharedPcs = candPcs.filter(pc => homePitchSet.has(pc));
+          const strayPcs = candPcs.filter(pc => !homePitchSet.has(pc));
+          const sharedCount = sharedPcs.length;
+
+          // When desiredShared === 7 (all home notes), only relative modes (7 shared, 0 stray) qualify
+          if (desiredShared === homeSize && sharedCount !== homeSize) continue;
+
+          const diff = Math.abs(sharedCount - desiredShared);
+          if (diff <= 1) {
+            const pcNames = candTonic.preferFlats ? PC_TO_FLAT : PC_TO_SHARP;
+            const sharedNames = sharedPcs.map(pc => pcNames[pc]);
+            const strayNames = strayPcs.map(pc => pcNames[pc]);
+            const exactMatch = sharedCount === desiredShared;
+
+            matchedPool.push({
+              tonicId: candTonic.id,
+              tonicName: candTonic.name,
+              pc: candTonic.pc,
+              modeKey: mKey,
+              tier: Math.max(1, Math.min(5, homeSize - sharedCount + 1)),
+              relationBadge: `${sharedCount}/${homeSize} Shared • ${strayPcs.length} Stray`,
+              theoryNote: strayPcs.length === 0
+                ? `Relative rotation sharing all ${sharedCount} Home notes (${sharedNames.join(', ')}) starting on ${candTonic.name}`
+                : `Keeps ${sharedCount} Home notes (${sharedNames.join(', ')}) while straying ${strayPcs.length} note${strayPcs.length === 1 ? '' : 's'} (${strayNames.join(', ')})`,
+              sharedMeta: {
+                sharedCount,
+                strayCount: strayPcs.length,
+                sharedPcs,
+                strayPcs
+              },
+              weight: (exactMatch ? 20 : 4) * (0.7 + Math.random() * 0.6)
+            });
+          }
+        }
+      }
+
+      // 2. Also synthesize custom straying pitch sets starting on different roots so every single slider step (7 down to 1) always has rich, exact options!
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const offset = ((attempt % 11) + 1);
+        const candTonic = getTonicAtOffset(homeTonic, offset, null);
+        const homeArr = [...homePitchSet];
+        const nonHomeArr = [];
+        for (let pc = 0; pc < 12; pc++) {
+          if (!homePitchSet.has(pc)) nonHomeArr.push(pc);
+        }
+
+        // Shuffle helper
+        const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+        const chosenPcs = new Set([candTonic.pc]);
+
+        // Ensure candTonic's own home-membership is respected
+        const shuffledHome = shuffle(homeArr.filter(pc => pc !== candTonic.pc));
+        for (const pc of shuffledHome) {
+          if (chosenPcs.size >= desiredShared && homePitchSet.has(candTonic.pc)) break;
+          if ([...chosenPcs].filter(p => homePitchSet.has(p)).length < desiredShared) {
+            chosenPcs.add(pc);
+          }
+        }
+
+        const targetTotalNotes = 7;
+        const neededStray = Math.max(0, targetTotalNotes - chosenPcs.size);
+        const shuffledNonHome = shuffle(nonHomeArr.filter(pc => pc !== candTonic.pc));
+        for (let s = 0; s < Math.min(neededStray, shuffledNonHome.length); s++) {
+          chosenPcs.add(shuffledNonHome[s]);
+        }
+
+        const finalPcs = [...chosenPcs];
+        const sharedPcs = finalPcs.filter(pc => homePitchSet.has(pc));
+        const strayPcs = finalPcs.filter(pc => !homePitchSet.has(pc));
+
+        if (sharedPcs.length === desiredShared && finalPcs.length >= 5) {
+          const relIntervals = finalPcs
+            .map(pc => (pc - candTonic.pc + 12) % 12)
+            .sort((a, b) => a - b);
+          const pcNames = candTonic.preferFlats ? PC_TO_FLAT : PC_TO_SHARP;
+          const sharedNames = sharedPcs.map(pc => pcNames[pc]);
+          const strayNames = strayPcs.map(pc => pcNames[pc]);
+
+          matchedPool.push({
+            tonicId: candTonic.id,
+            tonicName: candTonic.name,
+            pc: candTonic.pc,
+            modeKey: 'custom',
+            isCustom: true,
+            customIntervals: relIntervals,
+            customName: `Stray Scale (${sharedPcs.length} Shared / ${strayPcs.length} Stray)`,
+            tier: Math.max(1, Math.min(5, 8 - sharedPcs.length)),
+            relationBadge: `${sharedPcs.length}/${homeSize} Shared • ${strayPcs.length} Stray`,
+            theoryNote: `Custom rotation on ${candTonic.name}: retains ${sharedNames.join(', ')} from Home and mutates ${strayNames.join(', ')}`,
+            sharedMeta: {
+              sharedCount: sharedPcs.length,
+              strayCount: strayPcs.length,
+              sharedPcs,
+              strayPcs
+            },
+            weight: 12 * (0.7 + Math.random() * 0.6)
+          });
+        }
+      }
+
+      matchedPool.sort((a, b) => b.weight - a.weight);
+
+      let poolIdx = 0;
+      for (let i = 0; i < 7; i++) {
+        if (finalNeighbors[i] !== null) continue;
+        while (poolIdx < matchedPool.length) {
+          const cand = matchedPool[poolIdx++];
+          const sig = `${cand.pc}-${cand.modeKey}-${cand.customIntervals ? cand.customIntervals.join(',') : ''}`;
           if (!usedSignatures.has(sig)) {
             usedSignatures.add(sig);
             finalNeighbors[i] = {
@@ -1597,13 +1799,15 @@
     const STORAGE_KEY = 'composers_dice_session_v2';
 
     let appState = {
-      activeTab: 'style',      // 'style' | 'keyboard'
+      activeTab: 'style',         // 'style' | 'keyboard'
       styleId: 'romantic',
+      neighborAlgo: 'theory',     // 'theory' | 'sharedNotes'
       adventureLevel: 2,
-      home: null,              // { tonicId, modeKey, ethos, isCustom?, customIntervals?, customName? }
-      neighbors: [],           // Array of 7 neighbor objects
-      manualPcs: [],           // Array of selected pitch classes (0..11) in insertion order
-      manualRoot: 'auto',      // 'auto' or integer pc 0..11
+      sharedNotesCount: 5,        // 1..7 shared notes from Home Key
+      home: null,                 // { tonicId, modeKey, ethos, isCustom?, customIntervals?, customName? }
+      neighbors: [],              // Array of 7 neighbor objects
+      manualPcs: [],              // Array of selected pitch classes (0..11) in insertion order
+      manualRoot: 'auto',         // 'auto' or integer pc 0..11
       mediantDrawerOpen: false,
       mediantExploreMore: false,
       mediantDirectionFilter: 'all', // 'all' | 'upper' | 'lower'
@@ -1628,7 +1832,9 @@
           appState = {
             activeTab: parsed.activeTab || 'style',
             styleId: parsed.styleId || 'romantic',
+            neighborAlgo: parsed.neighborAlgo || 'theory',
             adventureLevel: parsed.adventureLevel || 2,
+            sharedNotesCount: parsed.sharedNotesCount !== undefined ? parsed.sharedNotesCount : 5,
             home: parsed.home,
             neighbors: parsed.neighbors,
             manualPcs: Array.isArray(parsed.manualPcs) ? parsed.manualPcs : [],
@@ -1738,6 +1944,24 @@
       renderSliderState();
       const meta = ADVENTURE_LEVELS[appState.adventureLevel];
       showToast(`Adventurousness set to Lvl ${appState.adventureLevel} (${meta.title}). Active keys stay locked until rolled.`);
+    }
+
+    function setNeighborAlgorithm(algo) {
+      appState.neighborAlgo = algo;
+      saveState();
+      renderSliderState();
+      const label = algo === 'sharedNotes'
+        ? `Shared-Note Stray (${appState.sharedNotesCount}/7 shared notes)`
+        : `Theory & Mediants (Lvl ${appState.adventureLevel})`;
+      showToast(`Neighbor algorithm set to ${label}. Click "Roll Neighbors" to apply.`);
+    }
+
+    function rollSharedNotesOnly() {
+      const counts = [1, 2, 3, 4, 5, 6, 7].filter(c => c !== appState.sharedNotesCount);
+      appState.sharedNotesCount = counts[Math.floor(Math.random() * counts.length)];
+      saveState();
+      renderSliderState();
+      showToast(`Target set to ${appState.sharedNotesCount} shared Home notes. Active keys stay locked until rolled.`);
     }
 
     /**
@@ -2098,10 +2322,96 @@
 
     /**
      * ============================================================================
-     * CIRCULAR RADIAL ORBIT RENDERING & HOVER/TAP POPOVER
+     * CIRCULAR RADIAL ORBIT RENDERING, MINI-KEYBOARD SNAPSHOT & HOVER POPOVER
      * ============================================================================
      */
     let activePopoverTarget = null;
+
+    /**
+     * Renders a crisp 1-Octave (C to B) mini piano keyboard snapshot for the hover inspector,
+     * highlighting the root note in amber/sky, shared notes in emerald/sky, and stray notes in rose.
+     */
+    function renderMiniKeyboardSnapshot(tonicPc, intervals, sharedMeta = null, accentHex = '#38bdf8') {
+      const activePcSet = new Set(intervals.map(iv => (tonicPc + iv) % 12));
+      const sharedSet = sharedMeta && sharedMeta.sharedPcs ? new Set(sharedMeta.sharedPcs) : null;
+      const straySet = sharedMeta && sharedMeta.strayPcs ? new Set(sharedMeta.strayPcs) : null;
+
+      const whitePcs = [0, 2, 4, 5, 7, 9, 11];
+      const whiteLabels = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      const blackKeys = [
+        { pc: 1,  leftPct: 10.2, label: 'C♯' },
+        { pc: 3,  leftPct: 24.5, label: 'E♭' },
+        { pc: 6,  leftPct: 53.0, label: 'F♯' },
+        { pc: 8,  leftPct: 67.3, label: 'A♭' },
+        { pc: 10, leftPct: 81.6, label: 'B♭' }
+      ];
+
+      let whiteHtml = '<div class="flex w-full h-full gap-[2px]">';
+      whitePcs.forEach((pc, idx) => {
+        const isRoot = pc === tonicPc;
+        const isActive = activePcSet.has(pc);
+        const isStray = straySet && straySet.has(pc);
+
+        let bgStyle = 'background: #e2e8f0; color: #475569;';
+        if (isRoot) {
+          bgStyle = 'background: #f59e0b; color: #090d16; box-shadow: inset 0 -2px 5px rgba(0,0,0,0.3);';
+        } else if (isActive && isStray) {
+          bgStyle = 'background: #fb7185; color: #090d16;';
+        } else if (isActive) {
+          bgStyle = `background: ${accentHex}; color: #090d16;`;
+        }
+
+        whiteHtml += `
+          <div style="${bgStyle}" class="flex-1 h-full rounded-b-[4px] flex flex-col justify-end items-center pb-1 transition-colors">
+            <span class="text-[8px] font-mono font-bold leading-none">${whiteLabels[idx]}</span>
+          </div>
+        `;
+      });
+      whiteHtml += '</div>';
+
+      let blackHtml = '';
+      blackKeys.forEach(bk => {
+        const isRoot = bk.pc === tonicPc;
+        const isActive = activePcSet.has(bk.pc);
+        const isStray = straySet && straySet.has(bk.pc);
+
+        let bgStyle = 'background: #0f172a; border: 1px solid rgba(255,255,255,0.14);';
+        if (isRoot) {
+          bgStyle = 'background: #d97706; border: 1px solid #fde68a; box-shadow: 0 0 8px rgba(245,158,11,0.6);';
+        } else if (isActive && isStray) {
+          bgStyle = 'background: #e11d48; border: 1px solid #fecdd3;';
+        } else if (isActive) {
+          bgStyle = `background: ${accentHex}; border: 1px solid #ffffff;`;
+        }
+
+        blackHtml += `
+          <div style="left: ${bk.leftPct}%; width: 8.6%; ${bgStyle}"
+            class="absolute top-0 h-[58%] z-10 rounded-b-[3px] flex flex-col justify-end items-center pb-0.5">
+          </div>
+        `;
+      });
+
+      const legendHtml = sharedSet
+        ? `<div class="flex items-center justify-between text-[9px] text-slate-400 mt-1.5 font-mono">
+             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-amber-400 inline-block"></span>Root</span>
+             <span class="flex items-center gap-1"><span style="background:${accentHex};" class="w-2 h-2 rounded-xs inline-block"></span>Shared (${sharedSet.size})</span>
+             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-rose-400 inline-block"></span>Stray (${straySet ? straySet.size : 0})</span>
+           </div>`
+        : `<div class="flex items-center justify-between text-[9px] text-slate-400 mt-1.5 font-mono">
+             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-amber-400 inline-block"></span>Root</span>
+             <span class="flex items-center gap-1"><span style="background:${accentHex};" class="w-2 h-2 rounded-xs inline-block"></span>Scale Tones</span>
+           </div>`;
+
+      return `
+        <div class="pt-1.5 border-t border-white/[0.07]">
+          <div class="relative h-14 w-full bg-slate-950 p-[2px] rounded-lg border border-white/15 overflow-hidden">
+            ${whiteHtml}
+            ${blackHtml}
+          </div>
+          ${legendHtml}
+        </div>
+      `;
+    }
 
     function showRadialPopover(type, index, anchorEl) {
       const popover = document.getElementById('radialPopover');
@@ -2116,6 +2426,7 @@
         const notes = homeMode.symmetrical
           ? spellChromaticIntervals(homeTonic, homeMode.intervals)
           : spellHeptatonicScale(homeTonic, homeMode.intervals, homeMode.optionalAlt7);
+        const miniKbHtml = renderMiniKeyboardSnapshot(homeTonic.pc, homeMode.intervals, null, '#38bdf8');
 
         popover.innerHTML = `
           <div class="space-y-2.5">
@@ -2127,11 +2438,14 @@
               <h4 class="font-serif text-xl font-bold text-white">${homeTonic.name} ${homeMode.name}</h4>
               <p class="text-[11px] font-mono text-sky-300/90 mt-0.5">Formula: ${homeMode.formula}</p>
             </div>
-            <div class="bg-[#080b12] border border-sky-400/20 rounded-xl p-2.5">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Spelled Scale Notes</div>
-              <div class="flex flex-wrap gap-1.5 font-mono text-xs">
-                ${notes.map((n, i) => `<span class="px-2 py-0.5 rounded ${i === 0 ? 'bg-sky-500/30 text-white font-bold border border-sky-400/40' : 'bg-white/5 text-slate-200'}">${n}</span>`).join('')}
+            <div class="bg-[#080b12] border border-sky-400/20 rounded-xl p-2.5 space-y-2">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Spelled Scale Notes</div>
+                <div class="flex flex-wrap gap-1.5 font-mono text-xs">
+                  ${notes.map((n, i) => `<span class="px-2 py-0.5 rounded ${i === 0 ? 'bg-sky-500/30 text-white font-bold border border-sky-400/40' : 'bg-white/5 text-slate-200'}">${n}</span>`).join('')}
+                </div>
               </div>
+              ${miniKbHtml}
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">${appState.home.ethos} — ${homeMode.vibe}.</p>
           </div>
@@ -2141,11 +2455,12 @@
         if (!nbr) return;
         const color = NEIGHBOR_COLORS[index % NEIGHBOR_COLORS.length];
         const tonicObj = TONICS.find(t => t.id === nbr.tonicId) || TONICS[0];
-        const modeObj = MODES[nbr.modeKey] || MODES.major;
-        const notes = modeObj.symmetrical
+        const modeObj = resolveModeDefinition(nbr);
+        const notes = (modeObj.symmetrical || nbr.isCustom)
           ? spellChromaticIntervals(tonicObj, modeObj.intervals)
           : spellHeptatonicScale(tonicObj, modeObj.intervals, modeObj.optionalAlt7);
         const formulaStr = getIntervalFormulaString(modeObj.intervals, modeObj.formula);
+        const miniKbHtml = renderMiniKeyboardSnapshot(tonicObj.pc, modeObj.intervals, nbr.sharedMeta || null, color.hex);
         const medBadgeHtml = nbr.mediantMeta
           ? `<span class="inline-block mt-1 ml-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/30">${nbr.mediantMeta.category}</span>`
           : '';
@@ -2165,14 +2480,17 @@
                 ${medBadgeHtml}
               </div>
             </div>
-            <div class="bg-[#080b12] border border-white/10 rounded-xl p-2.5 space-y-1.5">
-              <div class="flex items-center justify-between text-[10px] text-slate-400">
-                <span class="uppercase tracking-wider">Scale Notes</span>
-                <span class="font-mono text-slate-300">${formulaStr}</span>
+            <div class="bg-[#080b12] border border-white/10 rounded-xl p-2.5 space-y-2">
+              <div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                  <span class="uppercase tracking-wider">Scale Notes</span>
+                  <span class="font-mono text-slate-300">${formulaStr}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 font-mono text-xs">
+                  ${notes.map((n, i) => `<span class="px-2 py-0.5 rounded ${i === 0 ? 'bg-white/15 text-white font-bold' : 'bg-white/5 text-slate-300'}">${n}</span>`).join('')}
+                </div>
               </div>
-              <div class="flex flex-wrap gap-1.5 font-mono text-xs">
-                ${notes.map((n, i) => `<span class="px-2 py-0.5 rounded ${i === 0 ? 'bg-white/15 text-white font-bold' : 'bg-white/5 text-slate-300'}">${n}</span>`).join('')}
-              </div>
+              ${miniKbHtml}
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">${nbr.theoryNote}.</p>
           </div>
@@ -2303,8 +2621,9 @@
 
         const color = NEIGHBOR_COLORS[idx % NEIGHBOR_COLORS.length];
         const tonicObj = TONICS.find(t => t.id === nbr.tonicId) || TONICS[0];
-        const modeObj = MODES[nbr.modeKey] || MODES.major;
+        const modeObj = resolveModeDefinition(nbr);
         const cardId = `card-neighbor-${idx}`;
+        const customJsonAttr = nbr.isCustom ? JSON.stringify(modeObj).replace(/"/g, '&quot;') : 'null';
 
         nodeEl.innerHTML = `
           <div
@@ -2340,7 +2659,7 @@
               </button>
               <button
                 type="button"
-                onclick="event.stopPropagation(); auditionKeyAndMode('${cardId}', ${tonicObj.pc}, '${nbr.modeKey}')"
+                onclick="event.stopPropagation(); auditionKeyAndMode('${cardId}', ${tonicObj.pc}, '${nbr.modeKey}', ${customJsonAttr})"
                 title="Audition Key"
                 class="p-1 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition"
               >
@@ -2424,6 +2743,27 @@
     }
 
     function renderSliderState() {
+      const isShared = appState.neighborAlgo === 'sharedNotes';
+      const algoTheoryBtn = document.getElementById('algoTheoryBtn');
+      const algoSharedBtn = document.getElementById('algoSharedBtn');
+      const theoryBox = document.getElementById('theorySliderBox');
+      const sharedBox = document.getElementById('sharedNotesSliderBox');
+
+      if (algoTheoryBtn && algoSharedBtn && theoryBox && sharedBox) {
+        if (isShared) {
+          algoSharedBtn.className = 'px-2 py-1 rounded-md text-[10px] font-semibold transition bg-emerald-500/25 text-emerald-200 border border-emerald-400/35';
+          algoTheoryBtn.className = 'px-2 py-1 rounded-md text-[10px] font-semibold transition text-slate-400 hover:text-slate-200';
+          theoryBox.classList.add('hidden');
+          sharedBox.classList.remove('hidden');
+        } else {
+          algoTheoryBtn.className = 'px-2 py-1 rounded-md text-[10px] font-semibold transition bg-indigo-500/25 text-indigo-200 border border-indigo-400/35';
+          algoSharedBtn.className = 'px-2 py-1 rounded-md text-[10px] font-semibold transition text-slate-400 hover:text-slate-200';
+          sharedBox.classList.add('hidden');
+          theoryBox.classList.remove('hidden');
+        }
+      }
+
+      // Sync Theory Adventurousness slider
       const slider = document.getElementById('adventureSlider');
       const badge = document.getElementById('adventureBadge');
       const title = document.getElementById('adventureTitle');
@@ -2436,6 +2776,27 @@
       if (badge) badge.textContent = `Lvl ${lvl} / 5`;
       if (title) title.textContent = meta.title;
       if (desc) desc.textContent = meta.desc;
+
+      // Sync Shared-Note Stray slider
+      const sharedSlider = document.getElementById('sharedNotesSlider');
+      const sharedBadge = document.getElementById('sharedNotesBadge');
+      const sharedTitle = document.getElementById('sharedNotesTitle');
+      const sharedDesc = document.getElementById('sharedNotesDesc');
+
+      const sCount = appState.sharedNotesCount;
+      const strayCount = Math.max(0, 7 - sCount);
+      if (sharedSlider) sharedSlider.value = sCount;
+      if (sharedBadge) sharedBadge.textContent = `${sCount} / 7 Shared`;
+      if (sharedTitle) {
+        sharedTitle.textContent = strayCount === 0
+          ? `All 7 Home Notes • Relative Rotations`
+          : `${sCount} Shared Home Note${sCount === 1 ? '' : 's'} • ${strayCount} Stray`;
+      }
+      if (sharedDesc) {
+        sharedDesc.textContent = strayCount === 0
+          ? `Starts from different roots using the exact 7 notes of your Home Key (relative modes).`
+          : `Starts from different roots while keeping ${sCount} exact pitch${sCount === 1 ? '' : 'es'} from your Home Key and straying ${strayCount} note${strayCount === 1 ? '' : 's'}.`;
+      }
     }
 
     function renderAll() {
@@ -2677,9 +3038,18 @@
       saveState();
     });
 
+    document.getElementById('sharedNotesSlider').addEventListener('input', (e) => {
+      appState.sharedNotesCount = parseInt(e.target.value, 10);
+      renderSliderState();
+      saveState();
+    });
+
     document.getElementById('rollNeighborsBtn').addEventListener('click', () => {
       rollNeighborsOnly();
-      showToast(`Rolled unpinned Neighbors at Adventurousness Lvl ${appState.adventureLevel}.`);
+      const toastMsg = appState.neighborAlgo === 'sharedNotes'
+        ? `Rolled unpinned Neighbors with ${appState.sharedNotesCount}/7 shared Home notes.`
+        : `Rolled unpinned Neighbors at Adventurousness Lvl ${appState.adventureLevel}.`;
+      showToast(toastMsg);
     });
 
     document.getElementById('rollAllBtn').addEventListener('click', () => {
