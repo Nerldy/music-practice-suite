@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Composer's Dice — Harmonic & Film Scoring Palette Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0d12',
+            surface: '#131720',
+            surfaceHover: '#191f2c',
+            borderSubtle: 'rgba(255,255,255,0.08)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0d12;
+      color: #e5e7eb;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.06) 0%, transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+      min-height: 100vh;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 45%, #c084fc 75%, #f43f5e 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      margin-top: -7px;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Dice Shake & Tumble Animation */
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-22deg) scale(1.12); }
+      45% { transform: rotate(18deg) scale(0.95); }
+      70% { transform: rotate(-10deg) scale(1.06); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .animate-dice {
+      animation: diceRoll 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Card Entrance */
+    @keyframes cardPop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card-enter {
+      animation: cardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Playing Pulse */
+    @keyframes audioPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+    }
+    .is-playing {
+      animation: audioPulse 1.4s infinite;
+      border-color: rgba(56, 189, 248, 0.75) !important;
+    }
+
+    /* Circular Orbit & Glass Popover Transitions */
+    .orbit-node {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .orbit-node:hover {
+      z-index: 35;
+    }
+
+    /* Piano Key Styling */
+    .piano-white {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 92%, #cbd5e1 100%);
+      transition: background 0.12s ease, transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .piano-white:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    }
+    .piano-white.selected {
+      background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 85%, #0284c7 100%);
+      box-shadow: inset 0 -4px 10px rgba(2, 132, 199, 0.45), 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+    .piano-white.is-root {
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 85%, #d97706 100%);
+      box-shadow: inset 0 -4px 10px rgba(180, 83, 9, 0.45), 0 0 16px rgba(245, 158, 11, 0.55);
+    }
+
+    .piano-black {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 85%, #020617 100%);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      transition: background 0.12s ease, transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .piano-black:hover {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+    }
+    .piano-black.selected {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 85%, #0c4a6e 100%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    }
+    .piano-black.is-root {
+      background: linear-gradient(180deg, #d97706 0%, #b45309 85%, #78350f 100%);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Subtle Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0d12; }
+    ::-webkit-scrollbar-thumb { background: #262d3d; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #374151; }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation & Session Bar -->
+  <header class="border-b border-white/[0.07] bg-[#0d1017]/90 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-400/30 flex items-center justify-center shadow-lg shadow-sky-950/30">
+          <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" />
+            <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.3" fill="currentColor" />
+            <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" />
+            <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">Composer’s Dice</h1>
+            <span id="sessionStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="sessionStatusText">Session Active</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Harmonic Neighborhoods, Modal Interchange &amp; Neo-Riemannian Modulation Map</p>
+        </div>
+      </div>
+
+      <!-- Primary Dice Controls -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <button id="rollNeighborsBtn" title="Keep Home Key locked and roll unpinned Neighbor keys (Spacebar)"
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-white/10 transition flex items-center gap-2 active:scale-95">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+            <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+          </svg>
+          <span>Roll Neighbors</span>
+        </button>
+
+        <button id="rollAllBtn" title="Roll a brand-new Home Key and unpinned Neighbors"
+          class="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-lg shadow-sky-500/20 border border-sky-300/25 transition flex items-center gap-2.5 active:scale-95">
+          <svg id="diceIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
+            <circle cx="12" cy="7" r="1" fill="currentColor" />
+            <circle cx="8" cy="14" r="1" fill="currentColor" />
+            <circle cx="16" cy="14" r="1" fill="currentColor" />
+          </svg>
+          <span>Roll All</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Control Panel: Mode Tabs (Style Selector vs Manual Keyboard) + Adventurousness Slider -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-[#121620]/90 border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-xl">
+      
+      <!-- Left 8 Cols: Source Mode Switcher (Narrative Style OR Manual Piano Keyboard) -->
+      <div class="lg:col-span-8 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex p-1 rounded-xl bg-[#0b0e15] border border-white/[0.07]">
+            <button id="tabStyleBtn" onclick="switchInputTab('style')"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-sky-500/20 text-sky-200 border border-sky-400/30">
+              <span>🎼</span>
+              <span>Narrative &amp; Classical Styles</span>
+            </button>
+            <button id="tabKeyboardBtn" onclick="switchInputTab('keyboard')"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+              <span>🎹</span>
+              <span>Manual Piano &amp; Custom Notes</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="inputModeHint" class="text-[11px] text-slate-500 hidden sm:inline">Pick a style, then roll Home or All</span>
+            <!-- Style Mini-Dice -->
+            <button id="styleMiniDiceBtn" type="button" onclick="rollStyleOnly()"
+              title="Randomize Narrative Style (keeps Home & Neighbors locked)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-sky-500/20 text-slate-300 hover:text-sky-200 border border-white/10 hover:border-sky-400/30 transition flex items-center gap-1.5 active:scale-95">
+              <span>🎲</span>
+              <span>Roll Style</span>
+            </button>
+            <!-- Piano Mini-Dice (shown when keyboard tab is active) -->
+            <button id="pianoMiniDiceBtn" type="button" onclick="rollManualPianoNotes()"
+              title="Randomize an inspiring root & pitch set on the keyboard"
+              class="hidden px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition flex items-center gap-1.5 active:scale-95">
+              <span>🎲</span>
+              <span>Roll Notes</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL A: 8 Classical & Film Scoring Styles -->
+        <div id="stylePanel" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <!-- Populated via JS -->
+        </div>
+
+        <!-- PANEL B: Interactive 2-Octave Manual Piano Keyboard & Pitch-Set Analyzer -->
+        <div id="keyboardPanel" class="hidden space-y-3 bg-[#0b0e15] border border-white/[0.07] rounded-xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="font-semibold text-slate-300">Click notes you plan to use:</span>
+              <span id="selectedNotesReadout" class="font-mono text-sky-300 bg-sky-500/10 border border-sky-400/20 px-2 py-0.5 rounded-md">
+                None selected
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="manualRootSelect" class="text-[11px] text-slate-400">Root:</label>
+              <select id="manualRootSelect" onchange="handleManualRootChange(this.value)"
+                class="bg-[#151a24] border border-white/10 rounded-lg px-2 py-1 text-xs font-mono text-amber-300 focus:outline-none focus:border-amber-400">
+                <option value="auto">Auto (First Note)</option>
+              </select>
+              <button onclick="clearManualKeyboard()"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- 2-Octave Playable Piano Container -->
+          <div class="overflow-x-auto pb-1">
+            <div id="pianoKeyboardContainer" class="relative h-32 min-w-[540px] select-none rounded-xl overflow-hidden border border-white/15 bg-slate-950 p-1">
+              <!-- Keys rendered dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Real-Time Scale / Mode Matches & Custom Home Action -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-white/[0.06]">
+            <div id="detectedScalesContainer" class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="text-slate-500 italic">Click 2 or more keys above to detect modes or set a custom scale...</span>
+            </div>
+
+            <button id="applyCustomScaleBtn" onclick="applyCustomNotesAsHome()" disabled
+              class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-40 disabled:pointer-events-none text-amber-200 border border-amber-400/35 transition flex items-center gap-1.5">
+              <span>✨ Set Custom Notes as Home</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 4 Cols: Adventurousness Slider -->
+      <div class="lg:col-span-4 flex flex-col justify-between bg-[#0d1017] border border-white/[0.06] rounded-xl p-4 space-y-3">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="adventureSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Harmonic Adventurousness</label>
+            <div class="flex items-center gap-1.5">
+              <span id="adventureBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
+                Lvl 2
+              </span>
+              <button type="button" onclick="rollAdventureOnly()"
+                title="Randomize Adventurousness level (does not re-roll keys until you roll Neighbors or All)"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/5 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-200 border border-white/10 hover:border-indigo-400/30 transition flex items-center gap-1 active:scale-95">
+                <span>🎲</span>
+              </button>
+            </div>
+          </div>
+          <p id="adventureTitle" class="text-sm font-semibold text-white">Romantic Modal Interchange</p>
+          <p id="adventureDesc" class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+            Parallel modes, Dorian subdominant, Mixolydian ♭VII, and Phrygian Dominant secondary tensions.
+          </p>
+        </div>
+
+        <div class="pt-1">
+          <input id="adventureSlider" type="range" min="1" max="5" step="1" value="2" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-0.5">
+            <span>1·Diatonic</span>
+            <span>2·Modal</span>
+            <span>3·Mediant</span>
+            <span>4·Symmetrical</span>
+            <span>5·Exotic</span>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-2">
+            Slider sets target distance for future rolls — active keys stay locked until rolled.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Circular Radial Harmonic Orbit Visualization -->
+    <section class="relative">
+      
+      <!-- Subtle Toast / Notification Banner -->
+      <div id="toastBanner" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-sky-200 text-xs flex items-center justify-between">
+        <span id="toastText"></span>
+        <button onclick="document.getElementById('toastBanner').classList.add('hidden')" class="text-sky-400 hover:text-white ml-4">&times;</button>
+      </div>
+
+      <!-- Circular Orbit Stage -->
+      <div id="orbitViewport" class="relative w-full bg-[#10141d]/80 border border-white/[0.07] rounded-3xl shadow-2xl overflow-visible">
+        
+        <!-- Helper Instruction Bar & Section Mini-Dice inside Orbit Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-1 text-[11px] text-slate-400">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            Hover or tap any node to inspect spelled notes, interval formula &amp; modulation theory
+          </span>
+          <div class="flex items-center gap-2">
+            <span id="orbitSummaryTag" class="font-mono text-slate-500 hidden sm:inline">Radial Orbit • 7 Neighbors</span>
+            <button type="button" onclick="rollHomeOnly()"
+              title="Roll ONLY the Home Key (keeps all 7 Neighbors untouched)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 transition flex items-center gap-1 active:scale-95">
+              <span>🎲</span>
+              <span>Roll Home</span>
+            </button>
+            <button type="button" onclick="rollNeighborsOnly()"
+              title="Roll ONLY unpinned Neighbors using current Adventurousness level"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition flex items-center gap-1 active:scale-95">
+              <span>🎲</span>
+              <span>Roll Neighbors</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Radial Canvas Container (Responsive Square/Orbit Stage) -->
+        <div id="radialStage" class="relative w-full h-[540px] sm:h-[620px] md:h-[660px] flex items-center justify-center">
+          
+          <!-- Concentric Orbital Rings & Radial Spokes SVG -->
+          <svg id="orbitSvg" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+
+          <!-- CENTER NODE: HOME KEY -->
+          <div id="home-orbit-node" class="relative z-20"></div>
+
+          <!-- 7 ORBITING NEIGHBOR NODES -->
+          <div id="neighbor-orbit-0" class="orbit-node absolute z-20"></div>
+          <div id="neighbor-orbit-1" class="orbit-node absolute z-20"></div>
+          <div id="neighbor-orbit-2" class="orbit-node absolute z-20"></div>
+          <div id="neighbor-orbit-3" class="orbit-node absolute z-20"></div>
+          <div id="neighbor-orbit-4" class="orbit-node absolute z-20"></div>
+          <div id="neighbor-orbit-5" class="orbit-node absolute z-20"></div>
+          <div id="neighbor-orbit-6" class="orbit-node absolute z-20"></div>
+
+          <!-- FLOATING HOVER / TAP INSPECTOR POPOVER -->
+          <div id="radialPopover"
+            class="pointer-events-none opacity-0 scale-95 transition-all duration-200 fixed sm:absolute z-50 w-[92vw] max-w-sm bg-[#0e131f]/95 backdrop-blur-xl border border-white/15 rounded-2xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
+            <!-- Populated dynamically on hover/tap -->
+          </div>
+        </div>
+
+        <!-- Mediant Explorer Toggle & Expandable Panel -->
+        <div class="px-5 pb-5 pt-2 border-t border-white/[0.06] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-slate-400">
+              Base mediants focus strictly on <strong class="text-slate-200">Upper (♭3/♮3)</strong> &amp; <strong class="text-slate-200">Lower (♭6/♮6)</strong> 3rd triads (<span class="font-mono text-slate-300">Maj &amp; Min</span>). Extra qualities (<span class="font-mono text-slate-300">Dim ° &amp; Aug +</span>) live under <strong class="text-amber-200">Explore More</strong>.
+            </p>
+            <button type="button" onclick="toggleMediantDrawer()"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 transition flex items-center gap-2">
+              <span>🧭</span>
+              <span id="mediantToggleBtnText">Base Upper &amp; Lower 3rd Mediants (Maj / Min)</span>
+            </button>
+          </div>
+
+          <div id="mediantExplorerPanel" class="hidden bg-[#0b0e16] border border-white/[0.08] rounded-2xl p-4 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+              <div>
+                <h3 id="mediantExplorerHeading" class="font-serif text-lg sm:text-xl font-bold text-white"></h3>
+                <p id="mediantScopeSubtext" class="text-[11px] text-slate-400 mt-0.5"></p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="medDirBtn-all" type="button" onclick="setMediantDirectionFilter('all')">All</button>
+                <button id="medDirBtn-upper" type="button" onclick="setMediantDirectionFilter('upper')">Upper 3rds</button>
+                <button id="medDirBtn-lower" type="button" onclick="setMediantDirectionFilter('lower')">Lower 3rds</button>
+                <button id="medExploreMoreBtn" type="button" onclick="toggleMediantExploreMore()"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 transition">
+                  + Explore More Upper/Lower (° / +)
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-500 mr-1">Theory Class:</span>
+              <button id="medCatBtn-0" type="button" onclick="setMediantCategoryFilter('all')">All Classes</button>
+              <button id="medCatBtn-1" type="button" onclick="setMediantCategoryFilter('Diatonic Mediant')">Diatonic (Crossed in Chart)</button>
+              <button id="medCatBtn-2" type="button" onclick="setMediantCategoryFilter('Chromatic Mediant')">Chromatic Mediant</button>
+              <button id="medCatBtn-3" type="button" onclick="setMediantCategoryFilter('Doubly Chromatic Mediant')">Doubly Chromatic</button>
+              <button id="medCatBtn-4" type="button" onclick="setMediantCategoryFilter('Exploratory Mediant')">Explore More (° / +)</button>
+            </div>
+
+            <div id="mediantCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Composer's Quick Reference Footer & Keyboard Shortcut Hint -->
+    <footer class="border-t border-white/[0.06] pt-4 pb-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="flex items-center gap-1.5">
+          <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10 font-mono text-[10px]">Space</kbd>
+          Roll Neighbors (Home stays locked)
+        </span>
+        <span class="flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          Star any Neighbor to pin it across rolls
+        </span>
+      </div>
+      <div>
+        Auto-saved locally • Web Audio Felt-Pad Synth enabled
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * DEEP MUSIC THEORY ENGINE, FORMULA CALCULATOR & CUSTOM PITCH-SET ANALYZER
+     * ============================================================================
+     */
+
+    const NOTE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const NATURAL_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+    const TONICS = [
+      { id: 'C',  name: 'C',  pc: 0,  letterIdx: 0, acc: 0,  preferFlats: false },
+      { id: 'Db', name: 'D♭', pc: 1,  letterIdx: 1, acc: -1, preferFlats: true  },
+      { id: 'Cs', name: 'C♯', pc: 1,  letterIdx: 0, acc: 1,  preferFlats: false },
+      { id: 'D',  name: 'D',  pc: 2,  letterIdx: 1, acc: 0,  preferFlats: false },
+      { id: 'Eb', name: 'E♭', pc: 3,  letterIdx: 2, acc: -1, preferFlats: true  },
+      { id: 'E',  name: 'E',  pc: 4,  letterIdx: 2, acc: 0,  preferFlats: false },
+      { id: 'F',  name: 'F',  pc: 5,  letterIdx: 3, acc: 0,  preferFlats: true  },
+      { id: 'Fs', name: 'F♯', pc: 6,  letterIdx: 3, acc: 1,  preferFlats: false },
+      { id: 'Gb', name: 'G♭', pc: 6,  letterIdx: 4, acc: -1, preferFlats: true  },
+      { id: 'G',  name: 'G',  pc: 7,  letterIdx: 4, acc: 0,  preferFlats: false },
+      { id: 'Ab', name: 'A♭', pc: 8,  letterIdx: 5, acc: -1, preferFlats: true  },
+      { id: 'Gs', name: 'G♯', pc: 8,  letterIdx: 4, acc: 1,  preferFlats: false },
+      { id: 'A',  name: 'A',  pc: 9,  letterIdx: 5, acc: 0,  preferFlats: false },
+      { id: 'Bb', name: 'B♭', pc: 10, letterIdx: 6, acc: -1, preferFlats: true  },
+      { id: 'B',  name: 'B',  pc: 11, letterIdx: 6, acc: 0,  preferFlats: false }
+    ];
+
+    // Standard degree formula map from semitone offset (0..11)
+    const SEMITONE_FORMULA_LABELS = {
+      0: '1',
+      1: '♭2',
+      2: '2',
+      3: '♭3',
+      4: '3',
+      5: '4',
+      6: '♯4/♭5',
+      7: '5',
+      8: '♭6',
+      9: '6',
+      10: '♭7',
+      11: '7'
+    };
+
+    /**
+     * Converts an interval array (e.g. [0, 2, 3, 5, 7, 8, 10]) into a clean formula string
+     * (e.g. "1 - 2 - ♭3 - 4 - 5 - ♭6 - ♭7")
+     */
+    function getIntervalFormulaString(intervals, explicitFormula = null) {
+      if (explicitFormula) return explicitFormula;
+      return intervals.map(iv => SEMITONE_FORMULA_LABELS[iv % 12] || iv).join(' - ');
+    }
+
+    function spellHeptatonicScale(tonicObj, intervals, optionalAltSeventh = false) {
+      const notes = [];
+      for (let i = 0; i < 7; i++) {
+        const targetPc = (tonicObj.pc + intervals[i]) % 12;
+        const letterIdx = (tonicObj.letterIdx + i) % 7;
+        const letter = NOTE_LETTERS[letterIdx];
+        const natPc = NATURAL_SEMITONES[letter];
+
+        let diff = (targetPc - natPc + 12) % 12;
+        if (diff > 6) diff -= 12;
+
+        let accStr = '';
+        if (diff === 1) accStr = '♯';
+        else if (diff === 2) accStr = '𝄪';
+        else if (diff === -1) accStr = '♭';
+        else if (diff === -2) accStr = '𝄫';
+
+        let noteLabel = `${letter}${accStr}`;
+        if (i === 6 && optionalAltSeventh) {
+          const raisedPc = (tonicObj.pc + 11) % 12;
+          let rDiff = (raisedPc - natPc + 12) % 12;
+          if (rDiff > 6) rDiff -= 12;
+          const rAcc = rDiff === 1 ? '♯' : (rDiff === 2 ? '𝄪' : (rDiff === -1 ? '♭' : ''));
+          noteLabel = `${noteLabel} / ${letter}${rAcc}`;
+        }
+        notes.push(noteLabel);
+      }
+      return notes;
+    }
+
+    function spellChromaticIntervals(tonicObj, intervals) {
+      const sharpNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+      const flatNames  = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+      const table = tonicObj.preferFlats ? flatNames : sharpNames;
+      return intervals.map(iv => table[(tonicObj.pc + iv) % 12]);
+    }
+
+    /**
+     * Resolves a Home or Mode object into a normalized mode definition for both
+     * built-in modes (MODES[modeKey]) and custom user-defined pitch collections.
+     */
+    function resolveModeDefinition(keyObj) {
+      if (!keyObj) return MODES.major;
+      if (keyObj.isCustom && Array.isArray(keyObj.customIntervals) && keyObj.customIntervals.length > 0) {
+        const ivs = [...new Set(keyObj.customIntervals)].sort((a, b) => a - b);
+        return {
+          name: keyObj.customName || `Custom ${ivs.length}-Note Scale`,
+          intervals: ivs,
+          formula: getIntervalFormulaString(ivs),
+          chordIntervals: ivs.slice(0, Math.min(4, ivs.length)),
+          quality: 'Custom',
+          symmetrical: true,
+          vibe: 'Custom user-selected pitch collection'
+        };
+      }
+      return MODES[keyObj.modeKey] || MODES.major;
+    }
+
+    /**
+     * Expanded Mode & Scale Library (Classical, Modal, Jazz/Film, Symmetrical & Exotic)
+     */
+    const MODES = {
+      major: {
+        name: 'Major (Ionian)',
+        intervals: [0, 2, 4, 5, 7, 9, 11],
+        formula: '1 - 2 - 3 - 4 - 5 - 6 - 7',
+        chordIntervals: [0, 4, 7, 11],
+        quality: 'Maj7',
+        tier: 1,
+        vibe: 'Luminous, resolved, and diatonically grounded'
+      },
+      minorDual: {
+        name: 'Minor (Natural / Harmonic)',
+        intervals: [0, 2, 3, 5, 7, 8, 10],
+        formula: '1 - 2 - ♭3 - 4 - 5 - ♭6 - ♭7 (♮7)',
+        chordIntervals: [0, 3, 7, 10],
+        optionalAlt7: true,
+        quality: 'm / m(maj7)',
+        tier: 1,
+        vibe: 'Poignant Aeolian gravity with leading-tone dominant pull'
+      },
+      naturalMinor: {
+        name: 'Natural Minor (Aeolian)',
+        intervals: [0, 2, 3, 5, 7, 8, 10],
+        formula: '1 - 2 - ♭3 - 4 - 5 - ♭6 - ♭7',
+        chordIntervals: [0, 3, 7, 10],
+        quality: 'm7',
+        tier: 1,
+        vibe: 'Pure Aeolian melancholy and lyrical minor gravity'
+      },
+      harmonicMinor: {
+        name: 'Harmonic Minor',
+        intervals: [0, 2, 3, 5, 7, 8, 11],
+        formula: '1 - 2 - ♭3 - 4 - 5 - ♭6 - 7',
+        chordIntervals: [0, 3, 7, 11],
+        quality: 'm(maj7)',
+        tier: 2,
+        vibe: 'Classical dramatic tension with raised leading-tone 7th'
+      },
+      dorian: {
+        name: 'Dorian',
+        intervals: [0, 2, 3, 5, 7, 9, 10],
+        formula: '1 - 2 - ♭3 - 4 - 5 - 6 - ♭7',
+        chordIntervals: [0, 3, 7, 10, 14],
+        quality: 'm9 (♮6)',
+        tier: 1,
+        vibe: 'Noble, bittersweet minor lifted by the raised natural 6th'
+      },
+      mixolydian: {
+        name: 'Mixolydian',
+        intervals: [0, 2, 4, 5, 7, 9, 10],
+        formula: '1 - 2 - 3 - 4 - 5 - 6 - ♭7',
+        chordIntervals: [0, 4, 7, 10],
+        quality: '7sus / Dom7',
+        tier: 1,
+        vibe: 'Anthemic, folk-heroic major with a rugged ♭7 subtonic'
+      },
+      lydian: {
+        name: 'Lydian',
+        intervals: [0, 2, 4, 6, 7, 9, 11],
+        formula: '1 - 2 - 3 - ♯4 - 5 - 6 - 7',
+        chordIntervals: [0, 4, 7, 11, 18],
+        quality: 'Maj7(♯11)',
+        tier: 2,
+        vibe: 'Weightless wonder, cinematic awe, and floating ♯4 luminescence'
+      },
+      phrygianDominant: {
+        name: 'Phrygian Dominant',
+        intervals: [0, 1, 4, 5, 7, 8, 10],
+        formula: '1 - ♭2 - 3 - 4 - 5 - ♭6 - ♭7',
+        chordIntervals: [0, 4, 7, 10, 13],
+        quality: '7(♭9)',
+        tier: 2,
+        vibe: '5th mode of Harmonic Minor — urgent, exotic dominant tension'
+      },
+      phrygian: {
+        name: 'Phrygian',
+        intervals: [0, 1, 3, 5, 7, 8, 10],
+        formula: '1 - ♭2 - ♭3 - 4 - 5 - ♭6 - ♭7',
+        chordIntervals: [0, 3, 7, 10],
+        quality: 'm7(♭9)',
+        tier: 2,
+        vibe: 'Ancient, ominous ♭2 half-step gravity and austere dread'
+      },
+      locrian: {
+        name: 'Locrian',
+        intervals: [0, 1, 3, 5, 6, 8, 10],
+        formula: '1 - ♭2 - ♭3 - 4 - ♭5 - ♭6 - ♭7',
+        chordIntervals: [0, 3, 6, 10],
+        quality: 'm7♭5 (ø7)',
+        tier: 2,
+        vibe: 'Unstable half-diminished suspension craving resolution'
+      },
+      melodicMinor: {
+        name: 'Melodic Minor (Jazz/Film)',
+        intervals: [0, 2, 3, 5, 7, 9, 11],
+        formula: '1 - 2 - ♭3 - 4 - 5 - 6 - 7',
+        chordIntervals: [0, 3, 7, 11, 14],
+        quality: 'm(maj9)',
+        tier: 3,
+        vibe: 'Noir sophistication combining minor 3rd with major 6th & 7th'
+      },
+      dorianSharp4: {
+        name: 'Dorian ♯4 (Ukrainian Dorian)',
+        intervals: [0, 2, 3, 6, 7, 9, 10],
+        formula: '1 - 2 - ♭3 - ♯4 - 5 - 6 - ♭7',
+        chordIntervals: [0, 3, 6, 7, 10],
+        quality: 'm7(♯11)',
+        tier: 3,
+        vibe: '4th mode of Harmonic Minor — brooding, detective-noir intrigue'
+      },
+      harmonicMajor: {
+        name: 'Harmonic Major',
+        intervals: [0, 2, 4, 5, 7, 8, 11],
+        formula: '1 - 2 - 3 - 4 - 5 - ♭6 - 7',
+        chordIntervals: [0, 4, 7, 11],
+        quality: 'Maj7(♭13)',
+        tier: 3,
+        vibe: 'Tragic Romanticism — bright major triad shadowed by a ♭6'
+      },
+      hungarianMinor: {
+        name: 'Hungarian Minor (Double Harm. Minor)',
+        intervals: [0, 2, 3, 6, 7, 8, 11],
+        formula: '1 - 2 - ♭3 - ♯4 - 5 - ♭6 - 7',
+        chordIntervals: [0, 3, 7, 11],
+        quality: 'm(maj7♯11)',
+        tier: 4,
+        vibe: 'Lisztian gothic virtuosity with two augmented-second leaps'
+      },
+      lydianDominant: {
+        name: 'Lydian Dominant (Acoustic)',
+        intervals: [0, 2, 4, 6, 7, 9, 10],
+        formula: '1 - 2 - 3 - ♯4 - 5 - 6 - ♭7',
+        chordIntervals: [0, 4, 7, 10, 18],
+        quality: '7(♯11)',
+        tier: 4,
+        vibe: '4th mode of Melodic Minor — mischievous, quirky, Bartókian drive'
+      },
+      lydianAugmented: {
+        name: 'Lydian Augmented',
+        intervals: [0, 2, 4, 6, 8, 9, 11],
+        formula: '1 - 2 - 3 - ♯4 - ♯5 - 6 - 7',
+        chordIntervals: [0, 4, 8, 11],
+        quality: 'Maj7♯5(♯11)',
+        tier: 4,
+        vibe: '3rd mode of Melodic Minor — dreamlike, surreal shimmering stasis'
+      },
+      locrianNat2: {
+        name: 'Locrian ♮2 (Half-Diminished)',
+        intervals: [0, 2, 3, 5, 6, 8, 10],
+        formula: '1 - 2 - ♭3 - 4 - ♭5 - ♭6 - ♭7',
+        chordIntervals: [0, 3, 6, 10, 14],
+        quality: 'm9♭5',
+        tier: 4,
+        vibe: '6th mode of Melodic Minor — sleek, modern psychological tension'
+      },
+      altered: {
+        name: 'Altered Scale (Super Locrian)',
+        intervals: [0, 1, 3, 4, 6, 8, 10],
+        formula: '1 - ♭2 - ♭3 - ♭4 - ♭5 - ♭6 - ♭7',
+        chordIntervals: [0, 4, 8, 10, 13],
+        quality: '7alt',
+        tier: 5,
+        vibe: '7th mode of Melodic Minor — maximum dominant tension before resolution'
+      },
+      doubleHarmonic: {
+        name: 'Double Harmonic Major',
+        intervals: [0, 1, 4, 5, 7, 8, 11],
+        formula: '1 - ♭2 - 3 - 4 - 5 - ♭6 - 7',
+        chordIntervals: [0, 4, 7, 11],
+        quality: 'Maj7(♭9,♭13)',
+        tier: 5,
+        vibe: 'Symmetrical dual augmented-2nds — visceral, hypnotic, ritualistic'
+      },
+      enigmatic: {
+        name: 'Enigmatic Scale (Verdi)',
+        intervals: [0, 1, 4, 6, 8, 10, 11],
+        formula: '1 - ♭2 - 3 - ♯4 - ♯5 - ♯6 - 7',
+        chordIntervals: [0, 4, 8, 11],
+        quality: 'Maj7♯5(♭9)',
+        tier: 5,
+        vibe: 'Giuseppe Verdi’s eerie, unresolving late-Romantic chromatic scale'
+      },
+      prometheus: {
+        name: 'Prometheus (Mystic Scale)',
+        intervals: [0, 2, 4, 6, 9, 10],
+        formula: '1 - 2 - 3 - ♯4 - 6 - ♭7',
+        chordIntervals: [0, 6, 10, 16, 21],
+        symmetrical: true,
+        quality: 'Mystic 13(♯11)',
+        tier: 5,
+        vibe: 'Scriabin’s ecstatic quartal-tritone mystic hexachord'
+      },
+      hirajoshi: {
+        name: 'Hirajoshi Pentatonic',
+        intervals: [0, 2, 3, 7, 8],
+        formula: '1 - 2 - ♭3 - 5 - ♭6',
+        chordIntervals: [0, 3, 7, 8],
+        symmetrical: true,
+        quality: 'm(♭6)',
+        tier: 3,
+        vibe: 'Japanese koto pentatonic — crystalline, contemplative & poignant'
+      },
+      octatonicHW: {
+        name: 'Octatonic (Half-Whole Dim)',
+        intervals: [0, 1, 3, 4, 6, 7, 9, 10],
+        formula: '1 - ♭2 - ♭3 - 3 - ♯4 - 5 - 6 - ♭7',
+        chordIntervals: [0, 3, 6, 9, 13],
+        quality: '13(♭9,♯11)',
+        symmetrical: true,
+        tier: 5,
+        vibe: '8-note symmetrical thriller/horror axis (Herrmann & Stravinsky)'
+      },
+      wholeTone: {
+        name: 'Whole-Tone',
+        intervals: [0, 2, 4, 6, 8, 10],
+        formula: '1 - 2 - 3 - ♯4 - ♯5 - ♭7',
+        chordIntervals: [0, 4, 8, 10],
+        quality: '9♯5(♯11)',
+        symmetrical: true,
+        tier: 5,
+        vibe: '6-note rootless suspension — dissolving reality & dreamscapes'
+      },
+      // Triad-focused exploratory/modal modes for Mediant & Chromatic Mediant slots
+      diminishedTriadMode: {
+        name: 'Diminished (Locrian / Octatonic °)',
+        intervals: [0, 1, 3, 5, 6, 8, 10],
+        formula: '1 - ♭2 - ♭3 - 4 - ♭5 - ♭6 - ♭7',
+        chordIntervals: [0, 3, 6, 9],
+        quality: '°7 / dim',
+        tier: 4,
+        exploratory: true,
+        vibe: 'Exploratory diminished triad tension — unstable, suspenseful & pivot-ready'
+      },
+      augmentedTriadMode: {
+        name: 'Augmented (Whole-Tone / Lydian ♯5)',
+        intervals: [0, 2, 4, 6, 8, 10],
+        formula: '1 - 2 - 3 - ♯4 - ♯5 - ♭7',
+        chordIntervals: [0, 4, 8],
+        quality: '+ (Aug)',
+        tier: 5,
+        exploratory: true,
+        vibe: 'Exploratory augmented triad shimmer — symmetrical, weightless & ambiguous'
+      }
+    };
+
+    /**
+     * ============================================================================
+     * COMPREHENSIVE UPPER & LOWER MEDIANT THEORY ENGINE
+     * ============================================================================
+     * In classical and chromatic harmony:
+     * - Upper Mediant (scale degree 3 above root):
+     *     * Natural/Major-inflected upper mediant root: +4 semitones (♮3, e.g., C♯ from A)
+     *     * Flat/Minor-inflected upper mediant root:   +3 semitones (♭3, e.g., C from A)
+     * - Lower Mediant / Submediant (scale degree 6 above root, i.e. -4 / -3 semitones):
+     *     * Natural/Major-6th submediant root:        +9 semitones / -3 semitones (♮6, e.g., F♯ from A)
+     *     * Flat/Minor-6th submediant root:          +8 semitones / -4 semitones (♭6, e.g., F from A)
+     *
+     * Triad Qualities supported for every mediant root:
+     *   - Major (M):      [0, 4, 7]
+     *   - Minor (m):      [0, 3, 7]
+     *   - Diminished (°): [0, 3, 6]  (Exploratory in standard mediant practice)
+     *   - Augmented (+):  [0, 4, 8]  (Exploratory in standard mediant practice)
+     */
+
+    const TRIAD_QUALITIES = {
+      major: {
+        id: 'major',
+        label: 'Major',
+        symbol: '',
+        badgeSuffix: 'Maj',
+        intervals: [0, 4, 7],
+        modeKey: 'major',
+        exploratory: false
+      },
+      minor: {
+        id: 'minor',
+        label: 'Minor',
+        symbol: 'm',
+        badgeSuffix: 'min',
+        intervals: [0, 3, 7],
+        modeKey: 'minorDual',
+        exploratory: false
+      },
+      dim: {
+        id: 'dim',
+        label: 'Diminished',
+        symbol: '°',
+        badgeSuffix: 'dim (°)',
+        intervals: [0, 3, 6],
+        modeKey: 'diminishedTriadMode',
+        exploratory: true
+      },
+      aug: {
+        id: 'aug',
+        label: 'Augmented',
+        symbol: '+',
+        badgeSuffix: 'aug (+)',
+        intervals: [0, 4, 8],
+        modeKey: 'augmentedTriadMode',
+        exploratory: true
+      }
+    };
+
+    const PC_TO_SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+    const PC_TO_FLAT  = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+    function getHomeTriadInfo(homeTonic, homeModeKey) {
+      const minorModes = ['minorDual', 'naturalMinor', 'harmonicMinor', 'dorian', 'phrygian', 'locrian', 'melodicMinor', 'dorianSharp4', 'hungarianMinor', 'altered', 'hirajoshi'];
+      const isMinor = minorModes.includes(homeModeKey);
+      const triadIntervals = isMinor ? [0, 3, 7] : [0, 4, 7];
+      const pcs = new Set(triadIntervals.map(iv => (homeTonic.pc + iv) % 12));
+      return {
+        isMinor,
+        rootPc: homeTonic.pc,
+        pcs,
+        label: `${homeTonic.name}${isMinor ? 'm' : ''}`
+      };
+    }
+
+    function spellTriadNotes(rootTonic, triadIntervals) {
+      const table = rootTonic.preferFlats ? PC_TO_FLAT : PC_TO_SHARP;
+      return triadIntervals.map(iv => table[(rootTonic.pc + iv) % 12]);
+    }
+
+    /**
+     * Classifies a mediant triad against the Home key & tonic triad:
+     * - Diatonic Mediant (traditional diatonic third-relation in major or minor)
+     * - Chromatic Mediant (shares 1 common tone with tonic triad with chromatic inflection)
+     * - Doubly Chromatic Mediant (chromatic third-relation with 0 common tones in strict triad comparison)
+     * - Exploratory / Altered Mediant (Diminished ° or Augmented + mediant exploration)
+     */
+    function classifyMediantTriad(homeInfo, direction, rootInflection, semitoneOffset, rootTonic, qualObj) {
+      const targetPcs = qualObj.intervals.map(iv => (rootTonic.pc + iv) % 12);
+      const commonTonePcs = targetPcs.filter(pc => homeInfo.pcs.has(pc));
+      const commonCount = commonTonePcs.length;
+
+      const dirLabel = direction === 'upper' ? 'Upper Mediant' : 'Lower Mediant (Submediant)';
+      const rootDegreeLabel = direction === 'upper'
+        ? (rootInflection === 'sharp' ? '♮3 (+4st)' : '♭3 (+3st)')
+        : (rootInflection === 'sharp' ? '♮6 (+9st)' : '♭6 (+8st)');
+
+      // Check standard diatonic mediants first
+      let isDiatonic = false;
+      if (!qualObj.exploratory) {
+        if (!homeInfo.isMinor) {
+          // Major home: upper mediant is iii (minor, +4st), lower mediant (submediant) is vi (minor, +9st)
+          if (direction === 'upper' && rootInflection === 'sharp' && qualObj.id === 'minor') isDiatonic = true;
+          if (direction === 'lower' && rootInflection === 'sharp' && qualObj.id === 'minor') isDiatonic = true;
+        } else {
+          // Minor home: upper mediant is ♭III (major, +3st), lower mediant (submediant) is ♭VI (major, +8st)
+          if (direction === 'upper' && rootInflection === 'flat' && qualObj.id === 'major') isDiatonic = true;
+          if (direction === 'lower' && rootInflection === 'flat' && qualObj.id === 'major') isDiatonic = true;
+        }
+      }
+
+      if (qualObj.exploratory) {
+        return {
+          category: 'Exploratory Mediant',
+          badgeTone: 'amber',
+          commonCount,
+          commonToneNames: commonTonePcs.map(pc => rootTonic.preferFlats ? PC_TO_FLAT[pc] : PC_TO_SHARP[pc]),
+          summary: `Exploratory ${qualObj.label} ${dirLabel} (${rootDegreeLabel}) • ${commonCount} common tone${commonCount === 1 ? '' : 's'} with ${homeInfo.label}`
+        };
+      }
+
+      if (isDiatonic) {
+        return {
+          category: 'Diatonic Mediant',
+          badgeTone: 'emerald',
+          commonCount,
+          commonToneNames: commonTonePcs.map(pc => rootTonic.preferFlats ? PC_TO_FLAT[pc] : PC_TO_SHARP[pc]),
+          summary: `Diatonic ${qualObj.label} ${dirLabel} (${rootDegreeLabel}) • ${commonCount} common tone${commonCount === 1 ? '' : 's'} with ${homeInfo.label}`
+        };
+      }
+
+      if (commonCount >= 1) {
+        return {
+          category: 'Chromatic Mediant',
+          badgeTone: 'sky',
+          commonCount,
+          commonToneNames: commonTonePcs.map(pc => rootTonic.preferFlats ? PC_TO_FLAT[pc] : PC_TO_SHARP[pc]),
+          summary: `Chromatic ${qualObj.label} ${dirLabel} (${rootDegreeLabel}) • Shares ${commonTonePcs.map(pc => rootTonic.preferFlats ? PC_TO_FLAT[pc] : PC_TO_SHARP[pc]).join(', ')} with ${homeInfo.label}`
+        };
+      }
+
+      return {
+        category: 'Doubly Chromatic Mediant',
+        badgeTone: 'purple',
+        commonCount: 0,
+        commonToneNames: [],
+        summary: `Doubly Chromatic ${qualObj.label} ${dirLabel} (${rootDegreeLabel}) • 0 common tones with ${homeInfo.label} (bold shift)`
+      };
+    }
+
+    /**
+     * Generates ALL 16 Upper & Lower Mediant options for the active Home Tonic:
+     * - Upper Mediant ♮3 (+4 semitones, e.g., C♯ from A): Maj, Min, Dim (°), Aug (+)
+     * - Upper Mediant ♭3 (+3 semitones, e.g., C from A):  Maj, Min, Dim (°), Aug (+)
+     * - Lower Mediant ♮6 (+9 semitones, e.g., F♯ from A): Maj, Min, Dim (°), Aug (+)
+     * - Lower Mediant ♭6 (+8 semitones, e.g., F from A):  Maj, Min, Dim (°), Aug (+)
+     */
+    function generateAllMediantsForHome(homeTonic, homeModeKey) {
+      const homeInfo = getHomeTriadInfo(homeTonic, homeModeKey);
+      const specs = [
+        // Upper Mediant: ♮3 (+4 semitones, e.g. C♯ when Home is A)
+        { direction: 'upper', rootInflection: 'sharp', semitones: 4, preferFlats: false, groupLabel: 'Upper Mediant (♮3)' },
+        // Upper Mediant: ♭3 (+3 semitones, e.g. C when Home is A)
+        { direction: 'upper', rootInflection: 'flat',  semitones: 3, preferFlats: true,  groupLabel: 'Upper Mediant (♭3)' },
+        // Lower Mediant: ♮6 (+9 semitones, e.g. F♯ when Home is A)
+        { direction: 'lower', rootInflection: 'sharp', semitones: 9, preferFlats: false, groupLabel: 'Lower Mediant (♮6)' },
+        // Lower Mediant: ♭6 (+8 semitones, e.g. F when Home is A)
+        { direction: 'lower', rootInflection: 'flat',  semitones: 8, preferFlats: true,  groupLabel: 'Lower Mediant (♭6)' }
+      ];
+
+      const qualityOrder = ['major', 'minor', 'dim', 'aug'];
+      const results = [];
+
+      specs.forEach(sp => {
+        const rootTonic = getTonicAtOffset(homeTonic, sp.semitones, sp.preferFlats);
+        qualityOrder.forEach(qKey => {
+          const qualObj = TRIAD_QUALITIES[qKey];
+          const classification = classifyMediantTriad(
+            homeInfo,
+            sp.direction,
+            sp.rootInflection,
+            sp.semitones,
+            rootTonic,
+            qualObj
+          );
+          const triadNotes = spellTriadNotes(rootTonic, qualObj.intervals);
+          const fullScaleMode = MODES[qualObj.modeKey] || MODES.major;
+
+          results.push({
+            id: `${sp.direction}-${sp.rootInflection}-${qKey}`,
+            direction: sp.direction,
+            rootInflection: sp.rootInflection,
+            groupLabel: sp.groupLabel,
+            semitones: sp.semitones,
+            tonicId: rootTonic.id,
+            tonicName: rootTonic.name,
+            pc: rootTonic.pc,
+            qualityId: qualObj.id,
+            qualityLabel: qualObj.label,
+            symbol: qualObj.symbol,
+            displayChord: `${rootTonic.name}${qualObj.symbol}`,
+            modeKey: qualObj.modeKey,
+            triadNotes,
+            triadFormula: getIntervalFormulaString(qualObj.intervals),
+            scaleFormula: getIntervalFormulaString(fullScaleMode.intervals, fullScaleMode.formula),
+            category: classification.category,
+            badgeTone: classification.badgeTone,
+            commonCount: classification.commonCount,
+            commonToneNames: classification.commonToneNames,
+            summary: classification.summary,
+            exploratory: qualObj.exploratory
+          });
+        });
+      });
+
+      return results;
+    }
+
+    /**
+     * ============================================================================
+     * PITCH-CLASS SET ANALYZER FOR MANUAL KEYBOARD INPUT
+     * ============================================================================
+     */
+    function analyzeManualPitchSet(selectedPcs, preferredRootPc = null) {
+      if (!selectedPcs || selectedPcs.length === 0) return [];
+
+      const uniquePcs = [...new Set(selectedPcs.map(p => ((p % 12) + 12) % 12))];
+      const candidateRoots = preferredRootPc !== null ? [preferredRootPc] : uniquePcs;
+      const matches = [];
+
+      // Skip 'minorDual' alias during detection so we show explicit Natural/Harmonic Minor cleanly
+      const detectableModeKeys = Object.keys(MODES).filter(k => k !== 'minorDual');
+
+      for (const rootPc of candidateRoots) {
+        const relIntervals = uniquePcs
+          .map(pc => (pc - rootPc + 12) % 12)
+          .sort((a, b) => a - b);
+
+        const tonicCandidates = TONICS.filter(t => t.pc === rootPc);
+        const tonicObj = tonicCandidates[0];
+
+        for (const modeKey of detectableModeKeys) {
+          const mode = MODES[modeKey];
+          const modeSet = new Set(mode.intervals);
+
+          // Check how many selected intervals belong to this mode
+          const matchedCount = relIntervals.filter(iv => modeSet.has(iv)).length;
+          if (matchedCount !== relIntervals.length) continue; // Only show scales that contain all user-selected notes
+
+          const isExact = relIntervals.length === mode.intervals.length;
+          // Score favors exact match, root matching first/lowest selected note, and common scales
+          let score = isExact ? 100 : (60 + (relIntervals.length / mode.intervals.length) * 30);
+          if (rootPc === uniquePcs[0]) score += 12;
+          if (mode.tier <= 2) score += 6;
+
+          matches.push({
+            tonicId: tonicObj.id,
+            tonicName: tonicObj.name,
+            pc: rootPc,
+            modeKey,
+            modeName: mode.name,
+            isExact,
+            score,
+            formula: getIntervalFormulaString(mode.intervals, mode.formula)
+          });
+        }
+      }
+
+      matches.sort((a, b) => b.score - a.score);
+      // Deduplicate by pc + modeKey and return top 6
+      const seen = new Set();
+      return matches.filter(m => {
+        const key = `${m.pc}-${m.modeKey}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, 6);
+    }
+
+    // ... existing code (STYLES, NEIGHBOR_COLORS, ADVENTURE_LEVELS, getTonicAtOffset) ...
+    const STYLES = [
+      {
+        id: 'romantic',
+        name: 'Romantic & Nostalgic',
+        icon: '🎻',
+        tagline: 'Yearning lyricism, warm suspensions & bittersweet memory',
+        homeCandidates: [
+          { tonic: 'G',  mode: 'minorDual', ethos: 'G Minor — Discontent, tender melancholy & heartfelt yearning (Schubart)' },
+          { tonic: 'Db', mode: 'major',     ethos: 'D♭ Major — Leering into grief and rapture; lush Chopinesque warmth' },
+          { tonic: 'F',  mode: 'minorDual', ethos: 'F Minor — Deep depression, funereal lament & passionate sighing' },
+          { tonic: 'Ab', mode: 'major',     ethos: 'A♭ Major — Eternity, gentle affection & golden-hour nostalgia' },
+          { tonic: 'E',  mode: 'major',     ethos: 'E Major — Radiant, transcendent longing and nocturnal serenity' },
+          { tonic: 'B',  mode: 'minorDual', ethos: 'B Minor — Solitary patience, Tchaikovskian fate & quiet resignation' }
+        ],
+        preferredModes: ['major', 'minorDual', 'dorian', 'lydian', 'harmonicMajor', 'melodicMinor']
+      },
+      {
+        id: 'epic',
+        name: 'Epic & Heroic',
+        icon: '⚔️',
+        tagline: 'Resonant brass, soaring fifths & triumphant modal lifts',
+        homeCandidates: [
+          { tonic: 'D',  mode: 'major',      ethos: 'D Major — Key of triumph, war-cries, and blazing orchestral brilliance' },
+          { tonic: 'C',  mode: 'minorDual',  ethos: 'C Minor — Beethovenian struggle, tragic heroism & monumental resolve' },
+          { tonic: 'Eb', mode: 'major',      ethos: 'E♭ Major — Eroica nobility, devotion, and sweeping brass majesty' },
+          { tonic: 'Bb', mode: 'major',      ethos: 'B♭ Major — Cheerful strength, clear conscience & bold horizons' },
+          { tonic: 'G',  mode: 'mixolydian', ethos: 'G Mixolydian — Anthemic, mythic conquest with a roaring ♭VII cadence' },
+          { tonic: 'A',  mode: 'minorDual',  ethos: 'A Minor — Pious valor, tender determination & rising orchestral tide' }
+        ],
+        preferredModes: ['major', 'mixolydian', 'lydian', 'dorian', 'minorDual', 'lydianDominant']
+      },
+      {
+        id: 'thriller',
+        name: 'Thriller & Detective',
+        icon: '🕵️',
+        tagline: 'Noir shadows, cerebral chromaticism & ticking-clock dread',
+        homeCandidates: [
+          { tonic: 'Fs', mode: 'minorDual',     ethos: 'F♯ Minor — Gloomy, resentful, razor-edged psychological tension' },
+          { tonic: 'C',  mode: 'dorianSharp4',  ethos: 'C Dorian ♯4 — Sleek investigative intrigue & shadowy urban rain' },
+          { tonic: 'E',  mode: 'minorDual',     ethos: 'E Minor — Restless unease, cold precision & sparse nocturnal suspense' },
+          { tonic: 'Bb', mode: 'minorDual',     ethos: 'B♭ Minor — Mocking darkness, obsessive pursuit & heavy atmosphere' },
+          { tonic: 'D',  mode: 'melodicMinor',  ethos: 'D Melodic Minor — Hitchcockian elegance masking cold calculation' }
+        ],
+        preferredModes: ['dorianSharp4', 'melodicMinor', 'phrygian', 'locrianNat2', 'octatonicHW', 'minorDual']
+      },
+      {
+        id: 'mystery',
+        name: 'Mystery & Fantasy',
+        icon: '✨',
+        tagline: 'Celestial wonder, enchanted forests & non-functional shifts',
+        homeCandidates: [
+          { tonic: 'E',  mode: 'lydian',          ethos: 'E Lydian — Starlight shimmer, weightless magic & ancient wonder' },
+          { tonic: 'B',  mode: 'major',           ethos: 'B Major — Wild, iridescent, intensely colored otherworldly light' },
+          { tonic: 'Cs', mode: 'minorDual',       ethos: 'C♯ Minor — Whispered secrets, moonlit cathedrals & deep enchantment' },
+          { tonic: 'F',  mode: 'lydian',          ethos: 'F Lydian — Wide-eyed pastoral magic and floating harp arpeggios' },
+          { tonic: 'Ab', mode: 'lydianAugmented', ethos: 'A♭ Lydian Augmented — Surreal dream-logic and crystalline portals' }
+        ],
+        preferredModes: ['lydian', 'lydianAugmented', 'wholeTone', 'melodicMinor', 'dorian', 'harmonicMajor']
+      },
+      {
+        id: 'horror',
+        name: 'Horror & Murder',
+        icon: '🕯️',
+        tagline: 'Visceral dissonance, tritone axes & claustrophobic terror',
+        homeCandidates: [
+          { tonic: 'Cs', mode: 'phrygian',         ethos: 'C♯ Phrygian — Despair, claustrophobia & suffocating dread' },
+          { tonic: 'Gs', mode: 'minorDual',        ethos: 'G♯ Minor — Grumbling heart, suffocation & gothic terror' },
+          { tonic: 'D',  mode: 'phrygianDominant', ethos: 'D Phrygian Dominant — Ritualistic menace & jagged minor-second bite' },
+          { tonic: 'Bb', mode: 'locrian',          ethos: 'B♭ Locrian — Groundless vertigo, unraveling sanity & abyssal fall' },
+          { tonic: 'F',  mode: 'doubleHarmonic',   ethos: 'F Double Harmonic — Hypnotic dread and macabre ceremonial tension' }
+        ],
+        preferredModes: ['phrygian', 'locrian', 'octatonicHW', 'doubleHarmonic', 'phrygianDominant', 'wholeTone']
+      },
+      {
+        id: 'adventure',
+        name: 'Adventure & Survival',
+        icon: '🧭',
+        tagline: 'Propulsive ostinatos, rugged landscapes & kinetic momentum',
+        homeCandidates: [
+          { tonic: 'D',  mode: 'dorian',     ethos: 'D Dorian — Indomitable grit, Celtic-cinematic spirit & forward drive' },
+          { tonic: 'A',  mode: 'minorDual',  ethos: 'A Minor — Lean, agile survival instinct & crisp rhythmic clarity' },
+          { tonic: 'G',  mode: 'mixolydian', ethos: 'G Mixolydian — Open-sky frontier energy and heroic momentum' },
+          { tonic: 'E',  mode: 'dorian',     ethos: 'E Dorian — Mountain-ridge endurance and weathered determination' },
+          { tonic: 'C',  mode: 'lydianDominant', ethos: 'C Lydian Dominant — Eccentric expedition, peril & bold discovery' }
+        ],
+        preferredModes: ['dorian', 'mixolydian', 'minorDual', 'lydianDominant', 'lydian', 'major']
+      },
+      {
+        id: 'sneaky',
+        name: 'Sneaky & Mischief',
+        icon: '🦊',
+        tagline: 'Pizzicato wit, sly chromatic slides & playful deception',
+        homeCandidates: [
+          { tonic: 'G',  mode: 'minorDual',      ethos: 'G Minor — Nimble, arched-eyebrow stealth and crisp pizzicato wit' },
+          { tonic: 'A',  mode: 'melodicMinor',   ethos: 'A Melodic Minor — Tip-toeing elegance with sly harmonic twists' },
+          { tonic: 'C',  mode: 'lydianDominant', ethos: 'C Lydian Dominant — Mischievous cartoon/caper buoyancy & quirky ♯4' },
+          { tonic: 'E',  mode: 'dorianSharp4',   ethos: 'E Dorian ♯4 — Cloak-and-dagger caper with raised-fourth smirk' },
+          { tonic: 'D',  mode: 'harmonicMajor',  ethos: 'D Harmonic Major — Faux-innocent brightness hiding a ♭6 trapdoor' }
+        ],
+        preferredModes: ['melodicMinor', 'lydianDominant', 'dorianSharp4', 'minorDual', 'harmonicMajor', 'wholeTone']
+      },
+      {
+        id: 'drama',
+        name: 'Drama & Tragedy',
+        icon: '🎭',
+        tagline: 'Cathartic weight, heartbreaking turns & inexorable fate',
+        homeCandidates: [
+          { tonic: 'D',  mode: 'minorDual',     ethos: 'D Minor — Requiem gravity, tragic solemnity & brooding fate' },
+          { tonic: 'F',  mode: 'minorDual',     ethos: 'F Minor — Harrowing grief, weeping appoggiaturas & raw pathos' },
+          { tonic: 'C',  mode: 'harmonicMajor', ethos: 'C Harmonic Major — Bitter-sweet revelation where joy fractures into sorrow' },
+          { tonic: 'B',  mode: 'minorDual',     ethos: 'B Minor — Heavy cross of destiny, slow-burn orchestral catharsis' },
+          { tonic: 'Eb', mode: 'minorDual',     ethos: 'E♭ Minor — Darkest abyss of the soul, nocturnal elegy & ruin' }
+        ],
+        preferredModes: ['minorDual', 'phrygian', 'harmonicMajor', 'dorian', 'melodicMinor', 'locrianNat2']
+      }
+    ];
+
+    const NEIGHBOR_COLORS = [
+      { name: 'Crimson',  hex: '#ef4444', bg: 'rgba(239, 68, 68, 0.14)',  border: 'rgba(239, 68, 68, 0.42)',  text: '#fca5a5' },
+      { name: 'Amber',    hex: '#eab308', bg: 'rgba(234, 179, 8, 0.14)',   border: 'rgba(234, 179, 8, 0.42)',   text: '#fde047' },
+      { name: 'Emerald',  hex: '#10b981', bg: 'rgba(16, 185, 129, 0.14)',  border: 'rgba(16, 185, 129, 0.42)',  text: '#6ee7b7' },
+      { name: 'Lime',     hex: '#84cc16', bg: 'rgba(132, 204, 22, 0.14)',  border: 'rgba(132, 204, 22, 0.42)',  text: '#bef264' },
+      { name: 'Slate',    hex: '#94a3b8', bg: 'rgba(148, 163, 184, 0.14)', border: 'rgba(148, 163, 184, 0.42)', text: '#cbd5e1' },
+      { name: 'Plum',     hex: '#a855f7', bg: 'rgba(168, 85, 247, 0.15)',  border: 'rgba(168, 85, 247, 0.45)',  text: '#d8b4fe' },
+      { name: 'Violet',   hex: '#818cf8', bg: 'rgba(129, 140, 248, 0.15)', border: 'rgba(129, 140, 248, 0.45)', text: '#c7d2fe' }
+    ];
+
+    const ADVENTURE_LEVELS = {
+      1: {
+        title: 'Classical Diatonic',
+        desc: 'Relative major/minor, dominant, subdominant, and closely related diatonic modes.'
+      },
+      2: {
+        title: 'Romantic Modal Interchange',
+        desc: 'Parallel modes, Dorian subdominant (iv), Mixolydian ♭VII, and Phrygian Dominant V.'
+      },
+      3: {
+        title: 'Cinematic Chromatic Mediants',
+        desc: 'Third-related keys (♭VI Lydian, ♭III, ♮VI, ♯iii) & Neo-Riemannian L/P/R transformations.'
+      },
+      4: {
+        title: 'Modernist & Symmetrical Axis',
+        desc: 'Melodic minor modes, Neapolitan (♭II), Tritone pivots, and Hexatonic poles (PLP).'
+      },
+      5: {
+        title: 'Avant-Garde & Exotic',
+        desc: 'Octatonic (Half-Whole), Whole-Tone, Double Harmonic, and ultra-distant modulations.'
+      }
+    };
+
+    function getTonicAtOffset(homeTonic, semitones, preferFlatsHint = null) {
+      const targetPc = (homeTonic.pc + semitones + 120) % 12;
+      const candidates = TONICS.filter(t => t.pc === targetPc);
+      if (candidates.length === 1) return candidates[0];
+      const useFlats = preferFlatsHint !== null ? preferFlatsHint : homeTonic.preferFlats;
+      return candidates.find(c => c.preferFlats === useFlats) || candidates[0];
+    }
+
+    /**
+     * Generates harmonic neighbor candidates for BOTH standard modes AND custom user pitch sets!
+     * For custom scales, it inspects the interval vector (minor/major 3rds, tritones, half-steps,
+     * augmented 5ths, and internal triads) to derive intelligent modulations.
+     */
+    function buildNeighborCandidates(homeTonic, homeModeKey, homeObj = null) {
+      // Check if Home is a custom user-defined pitch collection
+      if (homeObj && homeObj.isCustom && Array.isArray(homeObj.customIntervals)) {
+        const ivs = homeObj.customIntervals;
+        const pool = [];
+
+        const addCustomNbr = (semitones, modeKey, tier, relationBadge, theoryNote, preferFlats = null) => {
+          const t = getTonicAtOffset(homeTonic, semitones, preferFlats);
+          pool.push({
+            tonicId: t.id,
+            tonicName: t.name,
+            pc: t.pc,
+            modeKey,
+            tier,
+            relationBadge,
+            theoryNote
+          });
+        };
+
+        const hasMin3 = ivs.includes(3);
+        const hasMaj3 = ivs.includes(4);
+        const hasTritone = ivs.includes(6);
+        const hasFlat2 = ivs.includes(1);
+        const hasSharp5 = ivs.includes(8) && !ivs.includes(7);
+
+        // Tier 1-2: Anchor & Parallel resolutions derived from the custom pitch set's intervals
+        if (hasMaj3) {
+          addCustomNbr(0, hasTritone ? 'lydian' : 'major', 1, 'Tonic Resolution', 'Stabilizes your custom major 3rd into a full heptatonic framework');
+          addCustomNbr(9, 'naturalMinor', 1, 'Relative Minor Pivot (vi)', 'Provides warm diatonic contrast to your custom tonic');
+        } else if (hasMin3) {
+          addCustomNbr(0, hasTritone ? 'dorianSharp4' : 'dorian', 1, 'Tonic Modal Frame', 'Wraps your custom minor 3rd in a resonant modal scale');
+          addCustomNbr(3, 'major', 1, 'Relative Major Lift (♭III)', 'Opens your custom minor motif into an expansive major key', true);
+        } else {
+          addCustomNbr(0, 'lydianDominant', 1, 'Open Quartal/Suspended Frame', 'Gives your rootless/suspended notes an acoustic overtone home');
+          addCustomNbr(7, 'mixolydian', 1, 'Fifth-Degree Anchor (V)', 'Grounds your custom pitch set with strong fifth gravity');
+        }
+
+        // Every internal note in the user's custom scale can act as a secondary modal center!
+        ivs.forEach((iv, idx) => {
+          if (iv === 0) return;
+          const stepMode = ivs.includes((iv + 4) % 12) ? 'lydian' : (ivs.includes((iv + 3) % 12) ? 'dorian' : 'mixolydian');
+          addCustomNbr(iv, stepMode, idx % 2 === 0 ? 2 : 3, `Internal Pivot (Degree +${iv})`, `Treats note #${idx + 1} of your custom set as a new modal tonic`);
+        });
+
+        // Tier 3-5: Chromatic Mediants, Symmetrical & Avant-Garde extensions based on dissonance profile
+        addCustomNbr(8, 'lydian', 3, 'Chromatic Mediant (♭VI Lydian)', 'Cinematic third-relation lift away from your custom set', true);
+        addCustomNbr(4, 'harmonicMajor', 3, 'Mediant Shadow (III)', 'Dramatic major-third shift pairing brightness with ♭6 tension', false);
+        addCustomNbr(1, hasFlat2 ? 'phrygianDominant' : 'lydian', 4, 'Half-Step Neapolitan Pivot', 'Exploits semitone voice-leading from your custom root', true);
+        addCustomNbr(6, hasTritone ? 'octatonicHW' : 'lydianDominant', 4, 'Tritone Axis Pivot', 'Symmetrical tritone pole derived from your scale tension');
+        addCustomNbr(0, hasSharp5 ? 'wholeTone' : 'octatonicHW', 5, 'Symmetrical Expansion', 'Extends your custom intervals into a full symmetrical axis');
+        addCustomNbr(7, 'doubleHarmonic', 5, 'Exotic Dominant Tension', 'High-drama augmented-second dominant pulling back to your custom root');
+
+        return pool;
+      }
+
+      // Standard Mode Pool + Enriched Upper & Lower Mediant Pool (Maj, Min, Dim, Aug)
+      const isMinorHome = ['minorDual', 'naturalMinor', 'harmonicMinor', 'dorian', 'phrygian', 'locrian', 'melodicMinor', 'dorianSharp4', 'hungarianMinor', 'altered', 'hirajoshi'].includes(homeModeKey);
+      const pool = [];
+      const homeInfo = getHomeTriadInfo(homeTonic, homeModeKey);
+
+      const addCandidate = (semitones, modeKey, tier, relationBadge, theoryNote, preferFlats = null, mediantMeta = null) => {
+        const t = getTonicAtOffset(homeTonic, semitones, preferFlats);
+        if (t.pc === homeTonic.pc && modeKey === homeModeKey) return;
+        pool.push({
+          tonicId: t.id,
+          tonicName: t.name,
+          pc: t.pc,
+          modeKey,
+          tier,
+          relationBadge,
+          theoryNote,
+          mediantMeta
+        });
+      };
+      // Inject classified Upper & Lower 3rd Mediants (Major & Minor triads) into standard pool;
+      // Diminished (°) and Augmented (+) live in the "Explore More Upper/Lower..." section.
+      const allMediants = generateAllMediantsForHome(homeTonic, homeModeKey, { includeExploratory: false });
+      allMediants.forEach(med => {
+        let medTier = 3;
+        if (med.category === 'Diatonic Mediant') medTier = 1;
+        else if (med.category === 'Chromatic Mediant') medTier = 3;
+        else if (med.category === 'Doubly Chromatic Mediant') medTier = 4;
+        else if (med.category === 'Exploratory Mediant') medTier = 5;
+
+        const shortTag = `${med.category} (${med.displayChord})`;
+        addCandidate(
+          med.semitones,
+          med.modeKey,
+          medTier,
+          shortTag,
+          `${med.summary}. Triad: ${med.triadNotes.join(' - ')} (${med.triadFormula})`,
+          med.rootInflection === 'flat',
+          {
+            category: med.category,
+            displayChord: med.displayChord,
+            groupLabel: med.groupLabel,
+            commonToneNames: med.commonToneNames
+          }
+        );
+      });
+
+      if (isMinorHome) {
+        addCandidate(3,  'major',            1, 'Relative Major (♭III)', 'Shares exact key signature; effortless lyrical lift', true);
+        addCandidate(10, 'mixolydian',       1, 'Subtonic Dominant (♭VII)', 'V7 of Relative Major; warm modal cadence', true);
+        addCandidate(5,  'dorian',           1, 'Subdominant Dorian (iv)', 'Natural 6th adds noble warmth to minor subdominant', null);
+        addCandidate(7,  'minorDual',        1, 'Minor Dominant (v)', 'Diatonic dominant area; darkens forward momentum', null);
+        addCandidate(2,  'locrian',          1, 'Supertonic (iiø7)', 'Pre-dominant half-diminished pivot in minor', null);
+
+        addCandidate(7,  'phrygianDominant', 2, 'Dominant V/i (Phrygian Dom)', 'Harmonic minor 5th mode; intense leading-tone pull home', null);
+        addCandidate(0,  'phrygianDominant', 2, 'Parallel Phrygian Dom', 'Dark Spanish/Middle-Eastern dominant color on tonic', null);
+        addCandidate(0,  'major',            2, 'Parallel Major (Picardy I)', 'Neo-Riemannian P transform; sudden sunlit epiphany', false);
+        addCandidate(0,  'dorian',           2, 'Parallel Dorian (i♮6)', 'Raises ♭6 to ♮6 for heroic/Celtic narrative lift', null);
+        addCandidate(5,  'major',            2, 'Dorian Major IV', 'Modal interchange major subdominant (bright emotional swell)', null);
+
+        addCandidate(8,  'lydian',           3, 'Chromatic Mediant (♭VI Lydian)', 'Neo-Riemannian L transform; soaring film-score wonder', true);
+        addCandidate(8,  'major',            3, 'Submediant Major (♭VI)', 'Classic Romantic deceptive cadence target', true);
+        addCandidate(4,  'major',            3, 'Chromatic Mediant (♮III)', 'Distant major third; radiant otherworldly shift', false);
+        addCandidate(9,  'minorDual',        3, 'Chromatic Submediant (♮vi)', 'Shared 3rd pivot; bittersweet nostalgic turn', false);
+        addCandidate(3,  'lydian',           3, 'Relative Lydian (♭III♯4)', 'Elevates the relative major with a dreamy ♯11', true);
+        addCandidate(0,  'harmonicMajor',    3, 'Parallel Harmonic Major', 'Major 3rd paired with tragic ♭6 shadow', null);
+
+        addCandidate(1,  'lydian',           4, 'Neapolitan Lydian (♭II)', 'Phrygian ♭II reimagined as a luminous Lydian tonic', true);
+        addCandidate(1,  'major',            4, 'Neapolitan Major (♭II)', 'Classic tragic operatic half-step shift above tonic', true);
+        addCandidate(5,  'lydianDominant',   4, 'Acoustic Subdominant (IV7♯11)', 'Bartók/film-score playful or uncanny subdominant', null);
+        addCandidate(0,  'dorianSharp4',     4, 'Parallel Dorian ♯4', 'Raises 4th degree for noir detective tension', null);
+        addCandidate(4,  'minorDual',        4, 'Hexatonic Pole (iii)', 'Neo-Riemannian PLP transform; zero common tones, eerie awe', false);
+        addCandidate(6,  'locrianNat2',      4, 'Tritone Axis (♯ivø9)', 'Symmetrical tritone pole for psychological suspense', null);
+
+        addCandidate(0,  'octatonicHW',      5, 'Tonic Octatonic Axis', 'Symmetrical half-whole diminished tension on tonic root', null);
+        addCandidate(6,  'lydianDominant',   5, 'Tritone Sub (♭V7♯11)', 'Lydian Dominant at the tritone; sleek modernist pivot', true);
+        addCandidate(7,  'doubleHarmonic',   5, 'Byzantine Dominant (V)', 'Double augmented-2nd exoticism resolving to tonic', null);
+        addCandidate(2,  'wholeTone',        5, 'Whole-Tone Suspension', 'Rootless impressionistic drift dissolving tonal gravity', null);
+        addCandidate(11, 'phrygian',         5, 'Leading-Tone Phrygian (vii)', 'Half-step below tonic; claustrophobic horror shift', false);
+      } else {
+        addCandidate(9,  'minorDual',        1, 'Relative Minor (vi)', 'Shares key signature; immediate emotional introspection', null);
+        addCandidate(7,  'mixolydian',       1, 'Dominant Mixolydian (V)', 'Primary dominant area; propulsive open cadence', null);
+        addCandidate(5,  'lydian',           1, 'Subdominant Lydian (IV)', 'Diatonic 4th degree; expansive, floating warmth', null);
+        addCandidate(2,  'dorian',           1, 'Supertonic Dorian (ii)', 'Smooth pre-dominant minor groove', null);
+        addCandidate(4,  'phrygian',         1, 'Mediant Phrygian (iii)', 'Diatonic 3rd degree; delicate melancholy', null);
+
+        addCandidate(0,  'minorDual',        2, 'Parallel Minor (i)', 'Neo-Riemannian P transform; sudden tragic shadow', true);
+        addCandidate(10, 'major',            2, 'Subtonic Major (♭VII)', 'Heroic film-score double-plagal cadence pivot', true);
+        addCandidate(5,  'minorDual',        2, 'Minor Subdominant (iv)', 'Heartbreaking Romantic borrowed iv chord', true);
+        addCandidate(0,  'mixolydian',       2, 'Parallel Mixolydian (I7)', 'Adds heroic ♭7 edge without leaving the tonic', true);
+        addCandidate(0,  'lydian',           2, 'Parallel Lydian (I♯4)', 'Raises 4th degree for cinematic wonder & awe', false);
+
+        addCandidate(8,  'major',            3, 'Flat Submediant (♭VI)', 'Neo-Riemannian PL transform; epic Hollywood swell', true);
+        addCandidate(3,  'major',            3, 'Flat Mediant (♭III)', 'Neo-Riemannian PR transform; bold heroic key lift', true);
+        addCandidate(4,  'major',            3, 'Chromatic Mediant (III)', 'Bright major-third shift; radiant fantasy lift', false);
+        addCandidate(9,  'major',            3, 'Chromatic Submediant (VI)', 'Dazzling sharp-side lift (dominant of ii)', false);
+        addCandidate(8,  'lydian',           3, 'Flat Submediant Lydian (♭VI♯4)', 'Ultra-lush Williams/Zimmer harmonic elevation', true);
+        addCandidate(0,  'harmonicMajor',    3, 'Parallel Harmonic Major', 'Keeps major tonic while borrowing dark ♭6', true);
+
+        addCandidate(1,  'lydian',           4, 'Neapolitan Lydian (♭II♯4)', 'Shimmering half-step lift above tonic', true);
+        addCandidate(8,  'minorDual',        4, 'Hexatonic Pole (♭vi)', 'Neo-Riemannian PLP; uncanny supernatural shift', true);
+        addCandidate(6,  'lydian',           4, 'Tritone Lydian (♯IV)', 'Maximum circle-of-fifths distance; weightless space', false);
+        addCandidate(0,  'lydianDominant',   4, 'Acoustic Tonic (I7♯11)', 'Mischievous/quirky overtone scale on tonic', null);
+        addCandidate(2,  'melodicMinor',     4, 'Supertonic Melodic Minor', 'Sleek jazz-noir minor pivot on scale degree 2', null);
+
+        addCandidate(0,  'octatonicHW',      5, 'Tonic Octatonic Axis', 'Diminished symmetry fracturing major stability', null);
+        addCandidate(0,  'wholeTone',        5, 'Tonic Whole-Tone', 'Impressionistic dream-sequence dissolution', null);
+        addCandidate(0,  'doubleHarmonic',   5, 'Double Harmonic Tonic', 'Exotic ♭2 & ♭6 symmetry over a major 3rd', null);
+        addCandidate(6,  'phrygianDominant', 5, 'Tritone Phrygian Dom', 'Aggressive distant dominant tension', false);
+        addCandidate(11, 'minorDual',        5, 'Leading-Tone Minor (vii)', 'Neo-Riemannian SLIDE; eerie semitone displacement', false);
+      }
+
+      return pool;
+    }
+
+    function generateNeighborsForSession(homeTonic, homeModeKey, styleObj, adventureLevel, existingNeighbors = [], homeObj = null) {
+      const pool = buildNeighborCandidates(homeTonic, homeModeKey, homeObj);
+
+      const weightedPool = pool.map(cand => {
+        const tierDiff = Math.abs(cand.tier - adventureLevel);
+        let weight = 1;
+
+        if (cand.tier === adventureLevel) weight = 14;
+        else if (tierDiff === 1 && cand.tier < adventureLevel) weight = 8;
+        else if (tierDiff === 1 && cand.tier > adventureLevel) weight = 4;
+        else if (cand.tier < adventureLevel) weight = 3;
+        else weight = 0.6;
+
+        if (styleObj && styleObj.preferredModes.includes(cand.modeKey)) {
+          weight *= 1.85;
+        }
+
+        weight *= (0.75 + Math.random() * 0.7);
+        return { ...cand, weight };
+      });
+
+      weightedPool.sort((a, b) => b.weight - a.weight);
+
+      const finalNeighbors = new Array(7).fill(null);
+      const usedSignatures = new Set();
+
+      for (let i = 0; i < 7; i++) {
+        const existing = existingNeighbors[i];
+        if (existing && existing.pinned) {
+          finalNeighbors[i] = existing;
+          usedSignatures.add(`${existing.pc}-${existing.modeKey}`);
+        }
+      }
+
+      let poolIdx = 0;
+      for (let i = 0; i < 7; i++) {
+        if (finalNeighbors[i] !== null) continue;
+
+        while (poolIdx < weightedPool.length) {
+          const cand = weightedPool[poolIdx++];
+          const sig = `${cand.pc}-${cand.modeKey}`;
+          if (!usedSignatures.has(sig)) {
+            usedSignatures.add(sig);
+            finalNeighbors[i] = {
+              ...cand,
+              pinned: false,
+              colorIdx: i
+            };
+            break;
+          }
+        }
+      }
+
+      return finalNeighbors;
+    }
+
+    /**
+     * ============================================================================
+     * WEB AUDIO API FELT-PIANO & WARM STRING PAD SYNTHESIZER
+     * ============================================================================
+     */
+    let audioCtx = null;
+    let activeTimers = [];
+    let currentlyPlayingId = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function stopCurrentPlayback() {
+      activeTimers.forEach(t => clearTimeout(t));
+      activeTimers = [];
+      if (currentlyPlayingId) {
+        const prevCard = document.getElementById(currentlyPlayingId);
+        if (prevCard) prevCard.classList.remove('is-playing');
+        currentlyPlayingId = null;
+      }
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playFeltNote(freq, startTime, duration, peakGain = 0.14) {
+      if (!audioCtx) return;
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gainNode = audioCtx.createGain();
+
+      osc1.type = 'triangle';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, startTime);
+      osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+      const osc2Gain = audioCtx.createGain();
+      osc2Gain.gain.setValueAtTime(0.18, startTime);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1450, startTime);
+      filter.frequency.exponentialRampToValueAtTime(420, startTime + duration);
+
+      gainNode.gain.setValueAtTime(0.0001, startTime);
+      gainNode.gain.linearRampToValueAtTime(peakGain, startTime + 0.035);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc1.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      osc1.start(startTime);
+      osc2.start(startTime);
+      osc1.stop(startTime + duration + 0.05);
+      osc2.stop(startTime + duration + 0.05);
+    }
+
+    function auditionSingleMidi(midi) {
+      initAudio();
+      playFeltNote(midiToFreq(midi), audioCtx.currentTime + 0.01, 1.1, 0.16);
+    }
+
+    function auditionKeyAndMode(cardDomId, tonicPc, modeKey, customModeObj = null) {
+      initAudio();
+      stopCurrentPlayback();
+
+      const modeObj = customModeObj || MODES[modeKey];
+      if (!modeObj) return;
+
+      currentlyPlayingId = cardDomId;
+      const cardEl = document.getElementById(cardDomId);
+      if (cardEl) cardEl.classList.add('is-playing');
+
+      const rootMidi = 48 + tonicPc;
+      const now = audioCtx.currentTime + 0.04;
+
+      modeObj.chordIntervals.forEach((iv, idx) => {
+        playFeltNote(midiToFreq(rootMidi + iv), now + idx * 0.06, 2.2, 0.11);
+      });
+
+      const scaleStart = now + 0.65;
+      const fullScale = [...modeObj.intervals, 12];
+      fullScale.forEach((iv, idx) => {
+        playFeltNote(midiToFreq(rootMidi + 12 + iv), scaleStart + idx * 0.22, 0.75, 0.12);
+      });
+
+      const totalMs = (0.65 + fullScale.length * 0.22 + 0.6) * 1000;
+      const timer = setTimeout(() => {
+        if (currentlyPlayingId === cardDomId) {
+          if (cardEl) cardEl.classList.remove('is-playing');
+          currentlyPlayingId = null;
+        }
+      }, totalMs);
+      activeTimers.push(timer);
+    }
+
+    /**
+     * ============================================================================
+     * APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'composers_dice_session_v2';
+
+    let appState = {
+      activeTab: 'style',      // 'style' | 'keyboard'
+      styleId: 'romantic',
+      adventureLevel: 2,
+      home: null,              // { tonicId, modeKey, ethos, isCustom?, customIntervals?, customName? }
+      neighbors: [],           // Array of 7 neighbor objects
+      manualPcs: [],           // Array of selected pitch classes (0..11) in insertion order
+      manualRoot: 'auto',      // 'auto' or integer pc 0..11
+      mediantDrawerOpen: false,
+      mediantExploreMore: false,
+      mediantDirectionFilter: 'all', // 'all' | 'upper' | 'lower'
+      mediantCategoryFilter: 'all',  // 'all' | 'Diatonic Mediant' | 'Chromatic Mediant' | 'Doubly Chromatic Mediant' | 'Exploratory Mediant'
+      rollCount: 0
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not save session to localStorage:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.home && Array.isArray(parsed.neighbors) && parsed.neighbors.length === 7) {
+          appState = {
+            activeTab: parsed.activeTab || 'style',
+            styleId: parsed.styleId || 'romantic',
+            adventureLevel: parsed.adventureLevel || 2,
+            home: parsed.home,
+            neighbors: parsed.neighbors,
+            manualPcs: Array.isArray(parsed.manualPcs) ? parsed.manualPcs : [],
+            manualRoot: parsed.manualRoot !== undefined ? parsed.manualRoot : 'auto',
+            mediantDrawerOpen: Boolean(parsed.mediantDrawerOpen),
+            mediantExploreMore: Boolean(parsed.mediantExploreMore),
+            mediantDirectionFilter: parsed.mediantDirectionFilter || 'all',
+            mediantCategoryFilter: parsed.mediantCategoryFilter || 'all',
+            rollCount: parsed.rollCount || 1
+          };
+          return true;
+        }
+      } catch (e) {
+        console.warn('Could not restore session:', e);
+      }
+      return false;
+    }
+
+    function startNewSession(styleId = appState.styleId, forceDifferentHome = true) {
+      const styleObj = STYLES.find(s => s.id === styleId) || STYLES[0];
+      appState.styleId = styleObj.id;
+
+      let candidates = styleObj.homeCandidates;
+      if (forceDifferentHome && appState.home && !appState.home.isCustom && candidates.length > 1) {
+        candidates = candidates.filter(c => !(c.tonic === appState.home.tonicId && c.mode === appState.home.modeKey));
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      const tonicObj = TONICS.find(t => t.id === chosen.tonic) || TONICS[0];
+
+      appState.home = {
+        tonicId: tonicObj.id,
+        modeKey: chosen.mode,
+        ethos: chosen.ethos,
+        isCustom: false
+      };
+
+      appState.neighbors = generateNeighborsForSession(
+        tonicObj,
+        chosen.mode,
+        styleObj,
+        appState.adventureLevel,
+        appState.neighbors,
+        appState.home
+      );
+      appState.rollCount = 1;
+
+      saveState();
+      triggerDiceAnimation();
+      renderAll();
+    }
+
+    /**
+     * Rolls ONLY the Home Key based on current Style & Adventurousness level,
+     * leaving all 7 Neighbors untouched.
+     */
+    function rollHomeOnly() {
+      const styleObj = STYLES.find(s => s.id === appState.styleId) || STYLES[0];
+      let candidates = styleObj.homeCandidates;
+      if (appState.home && !appState.home.isCustom && candidates.length > 1) {
+        candidates = candidates.filter(c => !(c.tonic === appState.home.tonicId && c.mode === appState.home.modeKey));
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      const tonicObj = TONICS.find(t => t.id === chosen.tonic) || TONICS[0];
+
+      // On higher adventurousness levels (3+), occasionally substitute a parallel adventurous mode from the style
+      let chosenMode = chosen.mode;
+      if (appState.adventureLevel >= 3 && styleObj.preferredModes.length > 0 && Math.random() < 0.55) {
+        const advModes = styleObj.preferredModes.filter(mk => (MODES[mk]?.tier || 1) >= Math.min(3, appState.adventureLevel));
+        if (advModes.length > 0) {
+          chosenMode = advModes[Math.floor(Math.random() * advModes.length)];
+        }
+      }
+
+      const modeObj = MODES[chosenMode] || MODES.minorDual;
+      appState.home = {
+        tonicId: tonicObj.id,
+        modeKey: chosenMode,
+        ethos: chosenMode === chosen.mode ? chosen.ethos : `${tonicObj.name} ${modeObj.name} — ${styleObj.tagline}`,
+        isCustom: false
+      };
+
+      saveState();
+      triggerDiceAnimation();
+      renderAll();
+      showToast(`Rolled new Home Key: ${tonicObj.name} ${modeObj.name} (Neighbors kept locked).`);
+    }
+
+    /**
+     * Randomizes ONLY the Narrative Style selection without changing Home or Neighbors.
+     */
+    function rollStyleOnly() {
+      const otherStyles = STYLES.filter(s => s.id !== appState.styleId);
+      const picked = otherStyles[Math.floor(Math.random() * otherStyles.length)] || STYLES[0];
+      appState.styleId = picked.id;
+      saveState();
+      renderStyleButtons();
+      showToast(`Selected style: ${picked.icon} ${picked.name}. Roll Home or Roll All to apply.`);
+    }
+
+    /**
+     * Randomizes ONLY the Harmonic Adventurousness slider level (1-5) without re-rolling keys.
+     */
+    function rollAdventureOnly() {
+      const levels = [1, 2, 3, 4, 5].filter(l => l !== appState.adventureLevel);
+      appState.adventureLevel = levels[Math.floor(Math.random() * levels.length)];
+      saveState();
+      renderSliderState();
+      const meta = ADVENTURE_LEVELS[appState.adventureLevel];
+      showToast(`Adventurousness set to Lvl ${appState.adventureLevel} (${meta.title}). Active keys stay locked until rolled.`);
+    }
+
+    /**
+     * Randomizes an inspiring root + 5-to-7 note pitch set on the Manual Piano Keyboard.
+     */
+    function rollManualPianoNotes() {
+      const detectableKeys = Object.keys(MODES).filter(k => k !== 'minorDual');
+      const randomModeKey = detectableKeys[Math.floor(Math.random() * detectableKeys.length)];
+      const modeObj = MODES[randomModeKey];
+      const randomRootPc = Math.floor(Math.random() * 12);
+
+      appState.manualRoot = String(randomRootPc);
+      appState.manualPcs = modeObj.intervals.map(iv => (randomRootPc + iv) % 12);
+      saveState();
+      renderManualKeyboard();
+      auditionSingleMidi(60 + randomRootPc);
+    }
+
+    function rollNeighborsOnly() {
+      if (!appState.home) {
+        startNewSession();
+        return;
+      }
+      const styleObj = appState.home.isCustom ? null : (STYLES.find(s => s.id === appState.styleId) || STYLES[0]);
+      const homeTonic = TONICS.find(t => t.id === appState.home.tonicId) || TONICS[0];
+
+      appState.neighbors = generateNeighborsForSession(
+        homeTonic,
+        appState.home.modeKey,
+        styleObj,
+        appState.adventureLevel,
+        appState.neighbors,
+        appState.home
+      );
+      appState.rollCount = (appState.rollCount || 0) + 1;
+
+      saveState();
+      triggerDiceAnimation();
+      renderRadialOrbit();
+    }
+
+    function toggleNeighborPin(slotIdx, event) {
+      if (event) event.stopPropagation();
+      if (!appState.neighbors[slotIdx]) return;
+      appState.neighbors[slotIdx].pinned = !appState.neighbors[slotIdx].pinned;
+      saveState();
+      renderRadialOrbit();
+    }
+
+    function triggerDiceAnimation() {
+      const icon = document.getElementById('diceIcon');
+      if (!icon) return;
+      icon.classList.remove('animate-dice');
+      void icon.offsetWidth;
+      icon.classList.add('animate-dice');
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * MANUAL KEYBOARD INTERACTIONS & CUSTOM SCALE LOCKING
+     * ============================================================================
+     */
+    function switchInputTab(tabName) {
+      appState.activeTab = tabName;
+      saveState();
+      renderInputTabs();
+    }
+
+    function renderInputTabs() {
+      const isStyle = appState.activeTab === 'style';
+      const tabStyleBtn = document.getElementById('tabStyleBtn');
+      const tabKeyboardBtn = document.getElementById('tabKeyboardBtn');
+      const stylePanel = document.getElementById('stylePanel');
+      const keyboardPanel = document.getElementById('keyboardPanel');
+      const styleMiniDice = document.getElementById('styleMiniDiceBtn');
+      const pianoMiniDice = document.getElementById('pianoMiniDiceBtn');
+      const hint = document.getElementById('inputModeHint');
+
+      if (isStyle) {
+        tabStyleBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-sky-500/20 text-sky-200 border border-sky-400/30';
+        tabKeyboardBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200';
+        stylePanel.classList.remove('hidden');
+        keyboardPanel.classList.add('hidden');
+        if (styleMiniDice) styleMiniDice.classList.remove('hidden');
+        if (pianoMiniDice) pianoMiniDice.classList.add('hidden');
+        if (hint) hint.textContent = 'Pick a style, then roll Home or All';
+      } else {
+        tabKeyboardBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/30';
+        tabStyleBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200';
+        stylePanel.classList.add('hidden');
+        keyboardPanel.classList.remove('hidden');
+        if (styleMiniDice) styleMiniDice.classList.add('hidden');
+        if (pianoMiniDice) pianoMiniDice.classList.remove('hidden');
+        if (hint) hint.textContent = 'Click keys to detect scales or use a custom pitch set';
+        renderManualKeyboard();
+      }
+    }
+
+    function getEffectiveManualRootPc() {
+      if (appState.manualPcs.length === 0) return null;
+      if (appState.manualRoot !== 'auto') {
+        const parsed = parseInt(appState.manualRoot, 10);
+        if (!isNaN(parsed)) return parsed;
+      }
+      return appState.manualPcs[0];
+    }
+
+    function togglePianoPitchClass(pc, midiNote) {
+      auditionSingleMidi(midiNote);
+      const idx = appState.manualPcs.indexOf(pc);
+      if (idx >= 0) {
+        appState.manualPcs.splice(idx, 1);
+        if (appState.manualRoot !== 'auto' && parseInt(appState.manualRoot, 10) === pc) {
+          appState.manualRoot = 'auto';
+        }
+      } else {
+        appState.manualPcs.push(pc);
+      }
+      saveState();
+      renderManualKeyboard();
+    }
+
+    function handleManualRootChange(val) {
+      appState.manualRoot = val;
+      saveState();
+      renderManualKeyboard();
+    }
+
+    function clearManualKeyboard() {
+      appState.manualPcs = [];
+      appState.manualRoot = 'auto';
+      saveState();
+      renderManualKeyboard();
+    }
+
+    function applyDetectedScaleAsHome(tonicId, modeKey) {
+      const tonicObj = TONICS.find(t => t.id === tonicId) || TONICS[0];
+      const modeObj = MODES[modeKey] || MODES.major;
+
+      appState.home = {
+        tonicId: tonicObj.id,
+        modeKey,
+        ethos: `${tonicObj.name} ${modeObj.name} — Selected from your manual piano pitch set`,
+        isCustom: false
+      };
+
+      appState.neighbors = generateNeighborsForSession(
+        tonicObj,
+        modeKey,
+        null,
+        appState.adventureLevel,
+        [],
+        appState.home
+      );
+      appState.rollCount = 1;
+      saveState();
+      triggerDiceAnimation();
+      renderRadialOrbit();
+      showToast(`Locked ${tonicObj.name} ${modeObj.name} as your Home Key and mapped 7 harmonic neighbors.`);
+    }
+
+    function applyCustomNotesAsHome() {
+      if (appState.manualPcs.length < 2) return;
+      const rootPc = getEffectiveManualRootPc();
+      const tonicObj = TONICS.find(t => t.pc === rootPc) || TONICS[0];
+
+      // Normalize intervals relative to rootPc, always starting with 0
+      const relSet = new Set([0]);
+      appState.manualPcs.forEach(pc => {
+        relSet.add((pc - rootPc + 12) % 12);
+      });
+      const customIntervals = [...relSet].sort((a, b) => a - b);
+
+      appState.home = {
+        tonicId: tonicObj.id,
+        modeKey: 'custom',
+        isCustom: true,
+        customIntervals,
+        customName: `Custom ${customIntervals.length}-Note Collection`,
+        ethos: `${tonicObj.name} Custom Scale (${getIntervalFormulaString(customIntervals)}) — Interval-vector analyzed`
+      };
+
+      appState.neighbors = generateNeighborsForSession(
+        tonicObj,
+        'custom',
+        null,
+        appState.adventureLevel,
+        [],
+        appState.home
+      );
+      appState.rollCount = 1;
+      saveState();
+      triggerDiceAnimation();
+      renderRadialOrbit();
+      showToast(`Locked your Custom ${customIntervals.length}-Note Scale on ${tonicObj.name} as Home and generated harmonic neighbors!`);
+    }
+
+    function renderManualKeyboard() {
+      const container = document.getElementById('pianoKeyboardContainer');
+      const readout = document.getElementById('selectedNotesReadout');
+      const rootSelect = document.getElementById('manualRootSelect');
+      const detectedContainer = document.getElementById('detectedScalesContainer');
+      const applyCustomBtn = document.getElementById('applyCustomScaleBtn');
+      if (!container) return;
+
+      const pcNames = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
+      const shortNames = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+      const rootPc = getEffectiveManualRootPc();
+
+      // Update Root dropdown options
+      rootSelect.innerHTML = `<option value="auto" ${appState.manualRoot === 'auto' ? 'selected' : ''}>Auto (${rootPc !== null ? shortNames[rootPc] : 'First'})</option>` +
+        pcNames.map((label, pc) => `<option value="${pc}" ${String(appState.manualRoot) === String(pc) ? 'selected' : ''}>${label}</option>`).join('');
+
+      // Update Selected Notes Readout
+      if (appState.manualPcs.length === 0) {
+        readout.textContent = 'None selected';
+      } else {
+        const ordered = rootPc !== null
+          ? [...new Set([rootPc, ...appState.manualPcs])]
+          : appState.manualPcs;
+        readout.textContent = ordered.map(p => shortNames[p]).join(' · ');
+      }
+
+      // Enable/disable Custom Scale button
+      if (applyCustomBtn) {
+        applyCustomBtn.disabled = appState.manualPcs.length < 2;
+      }
+
+      // Render 2 Octaves (14 white keys: C4..B5, MIDI 60..83)
+      const whitePattern = [0, 2, 4, 5, 7, 9, 11]; // C, D, E, F, G, A, B
+      const blackOffsets = [
+        { afterWhiteIdx: 0, pc: 1,  midiOffset: 1  }, // C#
+        { afterWhiteIdx: 1, pc: 3,  midiOffset: 3  }, // D#
+        { afterWhiteIdx: 3, pc: 6,  midiOffset: 6  }, // F#
+        { afterWhiteIdx: 4, pc: 8,  midiOffset: 8  }, // G#
+        { afterWhiteIdx: 5, pc: 10, midiOffset: 10 }  // A#
+      ];
+
+      let whiteHtml = '<div class="flex w-full h-full gap-0.5">';
+      for (let oct = 0; oct < 2; oct++) {
+        for (let w = 0; w < 7; w++) {
+          const pc = whitePattern[w];
+          const midi = 60 + oct * 12 + pc;
+          const isSel = appState.manualPcs.includes(pc);
+          const isRoot = rootPc === pc && isSel;
+          whiteHtml += `
+            <button
+              type="button"
+              onclick="togglePianoPitchClass(${pc}, ${midi})"
+              class="piano-white relative flex-1 h-full rounded-b-lg flex flex-col justify-end items-center pb-2 ${isRoot ? 'is-root' : (isSel ? 'selected' : '')}"
+            >
+              <span class="text-[10px] font-mono font-bold ${isSel ? 'text-slate-950' : 'text-slate-500'}">
+                ${shortNames[pc]}${oct === 0 ? '4' : '5'}
+              </span>
+              ${isRoot ? '<span class="text-[8px] font-bold uppercase tracking-tighter text-slate-950">Root</span>' : ''}
+            </button>
+          `;
+        }
+      }
+      whiteHtml += '</div>';
+
+      // Overlay Black Keys positioned precisely across the 14 white keys
+      let blackHtml = '';
+      const totalWhite = 14;
+      for (let oct = 0; oct < 2; oct++) {
+        blackOffsets.forEach(bk => {
+          const globalWhitePos = oct * 7 + bk.afterWhiteIdx + 1;
+          const leftPct = (globalWhitePos / totalWhite) * 100;
+          const midi = 60 + oct * 12 + bk.midiOffset;
+          const isSel = appState.manualPcs.includes(bk.pc);
+          const isRoot = rootPc === bk.pc && isSel;
+
+          blackHtml += `
+            <button
+              type="button"
+              onclick="togglePianoPitchClass(${bk.pc}, ${midi})"
+              style="left: calc(${leftPct}% - 2.3%); width: 4.6%;"
+              class="piano-black absolute top-1 h-[58%] z-10 rounded-b-md flex flex-col justify-end items-center pb-1.5 ${isRoot ? 'is-root' : (isSel ? 'selected' : '')}"
+            >
+              <span class="text-[9px] font-mono font-semibold ${isSel ? 'text-white' : 'text-slate-400'}">
+                ${shortNames[bk.pc]}
+              </span>
+            </button>
+          `;
+        });
+      }
+
+      container.innerHTML = whiteHtml + blackHtml;
+
+      // Run Pitch-Set Detection & render suggestion chips
+      if (appState.manualPcs.length < 2) {
+        detectedContainer.innerHTML = `<span class="text-slate-500 italic">Select at least 2 notes on the keyboard to detect matching modes or build a custom scale...</span>`;
+      } else {
+        const rootFilter = appState.manualRoot === 'auto' ? null : parseInt(appState.manualRoot, 10);
+        const matches = analyzeManualPitchSet(appState.manualPcs, rootFilter);
+
+        if (matches.length === 0) {
+          detectedContainer.innerHTML = `
+            <span class="text-amber-300 font-medium">✨ Unique / Synthetic Pitch Collection!</span>
+            <span class="text-slate-400">No standard mode contains all these notes — click <strong class="text-amber-200">Set Custom Notes as Home</strong> to map neighbors from its interval vector.</span>
+          `;
+        } else {
+          detectedContainer.innerHTML = `<span class="text-slate-400 font-medium mr-1">Detected:</span>` +
+            matches.map(m => `
+              <button
+                type="button"
+                onclick="applyDetectedScaleAsHome('${m.tonicId}', '${m.modeKey}')"
+                title="Formula: ${m.formula} — Click to set as Home Key"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition flex items-center gap-1 ${
+                  m.isExact
+                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40'
+                    : 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30'
+                }"
+              >
+                <span>${m.isExact ? '🎯' : '🔎'}</span>
+                <span><strong>${m.tonicName}</strong> ${m.modeName}</span>
+              </button>
+            `).join('');
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * SVG HOUSE ICONS
+     * ============================================================================
+     */
+    function getHomeHouseSVG() {
+      return `
+        <svg class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_0_12px_rgba(56,189,248,0.5)]" viewBox="0 0 64 52" fill="none">
+          <path d="M6 25L25 8L44 25H39V44H11V25H6Z" fill="#38bdf8" fill-opacity="0.24" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="21" y="30" width="8" height="14" rx="1.5" fill="#38bdf8"/>
+          <rect x="15" y="21" width="6" height="6" rx="1" fill="#7dd3fc"/>
+          <path d="M51 44V33" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="51" cy="24" r="8" fill="#0ea5e9" fill-opacity="0.3" stroke="#38bdf8" stroke-width="2.2"/>
+          <circle cx="46" cy="28" r="5" fill="#0ea5e9" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    function getNeighborHouseSVG(hexColor) {
+      return `
+        <svg class="w-7 h-7 shrink-0" viewBox="0 0 40 40" fill="none">
+          <path d="M5 19L20 6L35 19H31V34H9V19H5Z" fill="${hexColor}" fill-opacity="0.22" stroke="${hexColor}" stroke-width="2.3" stroke-linejoin="round"/>
+          <rect x="17" y="23" width="6" height="11" rx="1" fill="${hexColor}"/>
+          <rect x="13" y="16" width="4.5" height="4.5" rx="0.8" fill="${hexColor}" fill-opacity="0.85"/>
+        </svg>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * CIRCULAR RADIAL ORBIT RENDERING & HOVER/TAP POPOVER
+     * ============================================================================
+     */
+    let activePopoverTarget = null;
+
+    function showRadialPopover(type, index, anchorEl) {
+      const popover = document.getElementById('radialPopover');
+      const stage = document.getElementById('radialStage');
+      if (!popover || !stage || !appState.home) return;
+
+      activePopoverTarget = `${type}-${index}`;
+
+      if (type === 'home') {
+        const homeTonic = TONICS.find(t => t.id === appState.home.tonicId) || TONICS[0];
+        const homeMode = resolveModeDefinition(appState.home);
+        const notes = homeMode.symmetrical
+          ? spellChromaticIntervals(homeTonic, homeMode.intervals)
+          : spellHeptatonicScale(homeTonic, homeMode.intervals, homeMode.optionalAlt7);
+
+        popover.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Home Key • Locked</span>
+              <span class="text-xs font-mono text-slate-300 bg-white/5 px-2 py-0.5 rounded">${homeTonic.name}${homeMode.quality}</span>
+            </div>
+            <div>
+              <h4 class="font-serif text-xl font-bold text-white">${homeTonic.name} ${homeMode.name}</h4>
+              <p class="text-[11px] font-mono text-sky-300/90 mt-0.5">Formula: ${homeMode.formula}</p>
+            </div>
+            <div class="bg-[#080b12] border border-sky-400/20 rounded-xl p-2.5">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Spelled Scale Notes</div>
+              <div class="flex flex-wrap gap-1.5 font-mono text-xs">
+                ${notes.map((n, i) => `<span class="px-2 py-0.5 rounded ${i === 0 ? 'bg-sky-500/30 text-white font-bold border border-sky-400/40' : 'bg-white/5 text-slate-200'}">${n}</span>`).join('')}
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">${appState.home.ethos} — ${homeMode.vibe}.</p>
+          </div>
+        `;
+      } else {
+        const nbr = appState.neighbors[index];
+        if (!nbr) return;
+        const color = NEIGHBOR_COLORS[index % NEIGHBOR_COLORS.length];
+        const tonicObj = TONICS.find(t => t.id === nbr.tonicId) || TONICS[0];
+        const modeObj = MODES[nbr.modeKey] || MODES.major;
+        const notes = modeObj.symmetrical
+          ? spellChromaticIntervals(tonicObj, modeObj.intervals)
+          : spellHeptatonicScale(tonicObj, modeObj.intervals, modeObj.optionalAlt7);
+        const formulaStr = getIntervalFormulaString(modeObj.intervals, modeObj.formula);
+        const medBadgeHtml = nbr.mediantMeta
+          ? `<span class="inline-block mt-1 ml-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/30">${nbr.mediantMeta.category}</span>`
+          : '';
+
+        popover.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span style="color: ${color.text};" class="text-[11px] font-bold uppercase tracking-wider">Neighbor • Distance Tier ${nbr.tier}</span>
+              <span class="text-xs font-mono text-slate-300 bg-white/5 px-2 py-0.5 rounded">${tonicObj.name}${modeObj.quality}</span>
+            </div>
+            <div>
+              <h4 class="font-serif text-xl font-bold text-white">${tonicObj.name} <span style="color: ${color.text};">${modeObj.name}</span></h4>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                <span style="background: ${color.bg}; color: ${color.text};" class="inline-block px-2 py-0.5 rounded text-[11px] font-medium">
+                  ${nbr.relationBadge}
+                </span>
+                ${medBadgeHtml}
+              </div>
+            </div>
+            <div class="bg-[#080b12] border border-white/10 rounded-xl p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[10px] text-slate-400">
+                <span class="uppercase tracking-wider">Scale Notes</span>
+                <span class="font-mono text-slate-300">${formulaStr}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 font-mono text-xs">
+                ${notes.map((n, i) => `<span class="px-2 py-0.5 rounded ${i === 0 ? 'bg-white/15 text-white font-bold' : 'bg-white/5 text-slate-300'}">${n}</span>`).join('')}
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">${nbr.theoryNote}.</p>
+          </div>
+        `;
+        highlightSpoke(index, color.hex);
+      }
+
+      // Position popover intelligently near the hovered/tapped node without overflowing viewport
+      popover.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+      popover.classList.add('opacity-100', 'scale-100');
+
+      if (window.innerWidth < 640) {
+        // Mobile: dock cleanly at bottom center
+        popover.style.left = '50%';
+        popover.style.top = 'auto';
+        popover.style.bottom = '16px';
+        popover.style.transform = 'translateX(-50%)';
+      } else {
+        const stageRect = stage.getBoundingClientRect();
+        const anchorRect = anchorEl.getBoundingClientRect();
+        const popRect = popover.getBoundingClientRect();
+
+        let left = anchorRect.left - stageRect.left + anchorRect.width / 2 - popRect.width / 2;
+        let top = anchorRect.bottom - stageRect.top + 12;
+
+        // If bottom overflows stage, flip above node
+        if (top + popRect.height > stageRect.height - 8) {
+          top = anchorRect.top - stageRect.top - popRect.height - 12;
+        }
+        // Clamp horizontally
+        left = Math.max(12, Math.min(stageRect.width - popRect.width - 12, left));
+        top = Math.max(12, top);
+
+        popover.style.bottom = 'auto';
+        popover.style.transform = 'none';
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
+      }
+    }
+
+    function hideRadialPopover() {
+      const popover = document.getElementById('radialPopover');
+      if (popover) {
+        popover.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+        popover.classList.remove('opacity-100', 'scale-100');
+      }
+      activePopoverTarget = null;
+      resetSpokes();
+    }
+
+    function renderRadialOrbit() {
+      const homeNodeEl = document.getElementById('home-orbit-node');
+      const stageEl = document.getElementById('radialStage');
+      if (!homeNodeEl || !stageEl || !appState.home) return;
+
+      const homeTonic = TONICS.find(t => t.id === appState.home.tonicId) || TONICS[0];
+      const homeMode = resolveModeDefinition(appState.home);
+      const styleObj = STYLES.find(s => s.id === appState.styleId) || STYLES[0];
+
+      const badgeLabel = appState.home.isCustom
+        ? '🎹 Custom Pitch Set'
+        : `${styleObj.icon} ${styleObj.name}`;
+
+      // 1. Render Compact, Glowing Center Home Node
+      homeNodeEl.innerHTML = `
+        <div
+          id="card-home"
+          onmouseenter="showRadialPopover('home', 0, this)"
+          onmouseleave="hideRadialPopover()"
+          onclick="showRadialPopover('home', 0, this)"
+          class="cursor-pointer group relative bg-gradient-to-b from-[#172338] to-[#0f1624] border-2 border-sky-400/60 hover:border-sky-300 rounded-3xl px-5 py-4 sm:px-6 sm:py-5 shadow-[0_0_50px_rgba(14,165,233,0.22)] transition-all duration-200 text-center max-w-[260px] sm:max-w-[300px]"
+        >
+          <div class="flex flex-col items-center gap-1.5">
+            ${getHomeHouseSVG()}
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-sky-400/15 text-sky-300 border border-sky-400/25">
+              Home • ${badgeLabel}
+            </span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
+              ${homeTonic.name} <span class="text-sky-300 font-semibold">${homeMode.name}</span>
+            </h2>
+            <div class="flex items-center gap-2 mt-1.5">
+              <button
+                type="button"
+                onclick="event.stopPropagation(); auditionKeyAndMode('card-home', ${homeTonic.pc}, '${appState.home.modeKey}', ${appState.home.isCustom ? JSON.stringify(homeMode).replace(/"/g, '&quot;') : 'null'})"
+                class="px-3 py-1 rounded-xl text-[11px] font-semibold bg-sky-500/25 hover:bg-sky-500/35 text-sky-100 border border-sky-400/35 transition flex items-center gap-1"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Play</span>
+              </button>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); rollHomeOnly()"
+                title="Home Mini-Dice: Roll ONLY the Home Key (keeps Neighbors locked)"
+                class="px-2.5 py-1 rounded-xl text-[11px] font-medium bg-white/5 hover:bg-sky-500/20 text-slate-200 hover:text-sky-200 border border-white/10 hover:border-sky-400/30 transition flex items-center gap-1"
+              >
+                <span>🎲</span>
+                <span>Home</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 2. Position & Render the 7 Orbiting Neighbor Nodes (ONLY names + house icon + pin/play!)
+      const stageRect = stageEl.getBoundingClientRect();
+      const cx = stageRect.width / 2;
+      const cy = stageRect.height / 2;
+
+      // Responsive orbital radii (slightly elliptical on wide screens so pills never collide)
+      const rx = Math.min(cx - 105, Math.max(135, stageRect.width * 0.36));
+      const ry = Math.min(cy - 58, Math.max(175, stageRect.height * 0.37));
+
+      const coords = [];
+
+      appState.neighbors.forEach((nbr, idx) => {
+        const nodeEl = document.getElementById(`neighbor-orbit-${idx}`);
+        if (!nodeEl || !nbr) return;
+
+        // Distribute 7 nodes evenly around 360°, starting near top-left (-115°) like a crown
+        const angleRad = ((-115 + (idx * 360) / 7) * Math.PI) / 180;
+        const nx = cx + rx * Math.cos(angleRad);
+        const ny = cy + ry * Math.sin(angleRad);
+        coords.push({ x: nx, y: ny, color: NEIGHBOR_COLORS[idx % NEIGHBOR_COLORS.length] });
+
+        nodeEl.style.left = `${nx}px`;
+        nodeEl.style.top = `${ny}px`;
+        nodeEl.style.transform = 'translate(-50%, -50%)';
+
+        const color = NEIGHBOR_COLORS[idx % NEIGHBOR_COLORS.length];
+        const tonicObj = TONICS.find(t => t.id === nbr.tonicId) || TONICS[0];
+        const modeObj = MODES[nbr.modeKey] || MODES.major;
+        const cardId = `card-neighbor-${idx}`;
+
+        nodeEl.innerHTML = `
+          <div
+            id="${cardId}"
+            onmouseenter="showRadialPopover('neighbor', ${idx}, this)"
+            onmouseleave="hideRadialPopover()"
+            onclick="showRadialPopover('neighbor', ${idx}, this)"
+            style="border-color: ${nbr.pinned ? 'rgba(250, 204, 21, 0.75)' : color.border};"
+            class="cursor-pointer bg-[#131824]/95 hover:bg-[#192030] backdrop-blur-md border rounded-2xl px-3.5 py-2.5 shadow-xl transition-all duration-200 hover:scale-105 flex items-center gap-2.5 whitespace-nowrap"
+          >
+            ${getNeighborHouseSVG(color.hex)}
+            <div class="text-left">
+              <div class="flex items-center gap-1.5">
+                <span style="color: ${color.text};" class="text-[10px] font-bold uppercase tracking-wider">Neighbor</span>
+                ${nbr.pinned ? '<span class="text-[10px] text-amber-300">★</span>' : ''}
+              </div>
+              <div class="font-serif text-base sm:text-lg font-bold text-white leading-tight">
+                ${tonicObj.name} <span style="color: ${color.text};" class="font-semibold">${modeObj.name}</span>
+              </div>
+            </div>
+
+            <!-- Compact Pin & Play buttons -->
+            <div class="flex items-center gap-1 pl-1 border-l border-white/10">
+              <button
+                type="button"
+                onclick="toggleNeighborPin(${idx}, event)"
+                title="${nbr.pinned ? 'Unpin Neighbor' : 'Pin Neighbor'}"
+                class="p-1 rounded-lg transition ${nbr.pinned ? 'text-amber-300 bg-amber-400/15' : 'text-slate-400 hover:text-amber-300'}"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${nbr.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </button>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); auditionKeyAndMode('${cardId}', ${tonicObj.pc}, '${nbr.modeKey}')"
+                title="Audition Key"
+                class="p-1 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      // 3. Draw Orbit Ring & Radial Spokes SVG
+      drawOrbitSvg(cx, cy, rx, ry, coords);
+    }
+
+    function drawOrbitSvg(cx, cy, rx, ry, coords) {
+      const svg = document.getElementById('orbitSvg');
+      if (!svg) return;
+
+      let svgContent = `
+        <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"
+          fill="none" stroke="rgba(56, 189, 248, 0.12)" stroke-width="1.5" stroke-dasharray="6 6" />
+        <ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.56}" ry="${ry * 0.56}"
+          fill="none" stroke="rgba(148, 163, 184, 0.06)" stroke-width="1" />
+      `;
+
+      coords.forEach((pt, idx) => {
+        svgContent += `
+          <line
+            id="spoke-${idx}"
+            x1="${cx}" y1="${cy}" x2="${pt.x}" y2="${pt.y}"
+            stroke="rgba(148, 163, 184, 0.18)"
+            stroke-width="1.5"
+            stroke-dasharray="4 4"
+          />
+        `;
+      });
+
+      svg.innerHTML = svgContent;
+    }
+
+    function highlightSpoke(idx, hexColor) {
+      const line = document.getElementById(`spoke-${idx}`);
+      if (line) {
+        line.setAttribute('stroke', hexColor);
+        line.setAttribute('stroke-width', '2.6');
+        line.removeAttribute('stroke-dasharray');
+      }
+    }
+
+    function resetSpokes() {
+      for (let i = 0; i < 7; i++) {
+        const line = document.getElementById(`spoke-${i}`);
+        if (line) {
+          line.setAttribute('stroke', 'rgba(148, 163, 184, 0.18)');
+          line.setAttribute('stroke-width', '1.5');
+          line.setAttribute('stroke-dasharray', '4 4');
+        }
+      }
+    }
+
+    function renderStyleButtons() {
+      const grid = document.getElementById('stylePanel');
+      if (!grid) return;
+
+      grid.innerHTML = STYLES.map(style => {
+        const isSelected = style.id === appState.styleId;
+        return `
+          <button
+            onclick="handleStyleSelect('${style.id}')"
+            class="text-left px-3 py-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
+              isSelected
+                ? 'bg-sky-500/15 border-sky-400/50 text-white shadow-md shadow-sky-950/40'
+                : 'bg-[#0d1017] hover:bg-[#161b26] border-white/[0.06] text-slate-300'
+            }"
+          >
+            <span class="text-base leading-none">${style.icon}</span>
+            <span class="text-xs font-medium leading-tight">${style.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSliderState() {
+      const slider = document.getElementById('adventureSlider');
+      const badge = document.getElementById('adventureBadge');
+      const title = document.getElementById('adventureTitle');
+      const desc = document.getElementById('adventureDesc');
+
+      const lvl = appState.adventureLevel;
+      const meta = ADVENTURE_LEVELS[lvl] || ADVENTURE_LEVELS[2];
+
+      if (slider) slider.value = lvl;
+      if (badge) badge.textContent = `Lvl ${lvl} / 5`;
+      if (title) title.textContent = meta.title;
+      if (desc) desc.textContent = meta.desc;
+    }
+
+    function renderAll() {
+      renderInputTabs();
+      renderStyleButtons();
+      renderSliderState();
+      renderRadialOrbit();
+      renderMediantExplorer();
+    }
+
+    /**
+     * ============================================================================
+     * ALL UPPER & LOWER MEDIANTS EXPLORER (MAJ / MIN / DIM / AUG + CHROMATIC TAGS)
+     * ============================================================================
+     */
+    function toggleMediantDrawer() {
+      appState.mediantDrawerOpen = !appState.mediantDrawerOpen;
+      saveState();
+      renderMediantExplorer();
+    }
+
+    function toggleMediantExploreMore() {
+      appState.mediantExploreMore = !appState.mediantExploreMore;
+      // When toggling off Explore More while filtered on Exploratory Mediant, reset filter to 'all'
+      if (!appState.mediantExploreMore && appState.mediantCategoryFilter === 'Exploratory Mediant') {
+        appState.mediantCategoryFilter = 'all';
+      }
+      saveState();
+      renderMediantExplorer();
+    }
+
+    function setMediantDirectionFilter(dir) {
+      appState.mediantDirectionFilter = dir;
+      saveState();
+      renderMediantExplorer();
+    }
+
+    function setMediantCategoryFilter(cat) {
+      if (cat === 'Exploratory Mediant' && !appState.mediantExploreMore) {
+        appState.mediantExploreMore = true;
+      }
+      appState.mediantCategoryFilter = cat;
+      saveState();
+      renderMediantExplorer();
+    }
+
+    function swapMediantIntoNeighborSlot(mediantId, targetSlotIdx = 0) {
+      if (!appState.home) return;
+      const homeTonic = TONICS.find(t => t.id === appState.home.tonicId) || TONICS[0];
+      const allMeds = generateAllMediantsForHome(homeTonic, appState.home.modeKey, { includeExploratory: true });
+      const picked = allMeds.find(m => m.id === mediantId);
+      if (!picked) return;
+
+      // Pick first unpinned neighbor slot if available, else targetSlotIdx
+      let slot = appState.neighbors.findIndex(n => n && !n.pinned);
+      if (slot === -1) slot = targetSlotIdx;
+
+      appState.neighbors[slot] = {
+        tonicId: picked.tonicId,
+        tonicName: picked.tonicName,
+        pc: picked.pc,
+        modeKey: picked.modeKey,
+        tier: picked.exploratory ? 5 : (picked.category === 'Diatonic Mediant' ? 1 : 3),
+        relationBadge: `${picked.category} (${picked.displayChord})`,
+        theoryNote: `${picked.summary}. Triad: ${picked.triadNotes.join(' - ')} (${picked.triadFormula})`,
+        pinned: true,
+        colorIdx: slot,
+        mediantMeta: {
+          category: picked.category,
+          displayChord: picked.displayChord,
+          groupLabel: picked.groupLabel,
+          commonToneNames: picked.commonToneNames
+        }
+      };
+
+      saveState();
+      renderRadialOrbit();
+      showToast(`Pinned ${picked.displayChord} (${picked.category}) into Neighbor orbit slot #${slot + 1}.`);
+    }
+
+    function getCategoryBadgeClasses(badgeTone) {
+      switch (badgeTone) {
+        case 'emerald':
+          return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30';
+        case 'sky':
+          return 'bg-sky-500/15 text-sky-300 border-sky-400/30';
+        case 'purple':
+          return 'bg-purple-500/15 text-purple-300 border-purple-400/30';
+        case 'amber':
+        default:
+          return 'bg-amber-500/15 text-amber-300 border-amber-400/30';
+      }
+    }
+
+    function renderMediantExplorer() {
+      const panel = document.getElementById('mediantExplorerPanel');
+      const toggleBtnText = document.getElementById('mediantToggleBtnText');
+      const headingEl = document.getElementById('mediantExplorerHeading');
+      const subtextEl = document.getElementById('mediantScopeSubtext');
+      const exploreMoreBtn = document.getElementById('medExploreMoreBtn');
+      const gridEl = document.getElementById('mediantCardsGrid');
+      if (!panel || !gridEl || !appState.home) return;
+
+      if (toggleBtnText) {
+        toggleBtnText.textContent = appState.mediantDrawerOpen
+          ? 'Hide Mediant 3rd Palette'
+          : 'Base Upper & Lower 3rd Mediants (Maj / Min)';
+      }
+
+      if (!appState.mediantDrawerOpen) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+
+      const homeTonic = TONICS.find(t => t.id === appState.home.tonicId) || TONICS[0];
+      const homeInfo = getHomeTriadInfo(homeTonic, appState.home.modeKey);
+      if (headingEl) {
+        headingEl.textContent = `Upper & Lower 3rd Mediants for ${homeTonic.name} (Home Triad: ${homeInfo.label} • ${[...homeInfo.pcs].map(pc => homeTonic.preferFlats ? PC_TO_FLAT[pc] : PC_TO_SHARP[pc]).join(', ')})`;
+      }
+      if (subtextEl) {
+        subtextEl.textContent = appState.mediantExploreMore
+          ? 'Showing Base 3rd Mediants (Maj/Min) + Explore More Diminished (°) & Augmented (+) upper/lower mediant triads.'
+          : 'Base view shows Upper (♭3/♮3) & Lower (♭6/♮6) Major/Minor 3rd mediants (diatonic 3rds marked as non-chromatic reference, plus Chromatic & Doubly Chromatic mediants).';
+      }
+      if (exploreMoreBtn) {
+        exploreMoreBtn.textContent = appState.mediantExploreMore
+          ? '✓ Showing Explore More (° / +)'
+          : '+ Explore More Upper/Lower (° / +)';
+        exploreMoreBtn.className = appState.mediantExploreMore
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 transition';
+      }
+
+      // Sync filter pill states
+      ['all', 'upper', 'lower'].forEach(dir => {
+        const btn = document.getElementById(`medDirBtn-${dir}`);
+        if (!btn) return;
+        const active = appState.mediantDirectionFilter === dir;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40 transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-400 border border-white/10 transition';
+      });
+
+      const cats = ['all', 'Diatonic Mediant', 'Chromatic Mediant', 'Doubly Chromatic Mediant', 'Exploratory Mediant'];
+      cats.forEach((cat, idx) => {
+        const btn = document.getElementById(`medCatBtn-${idx}`);
+        if (!btn) return;
+        const active = appState.mediantCategoryFilter === cat;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-400 border border-white/10 transition';
+      });
+
+      const allMediants = generateAllMediantsForHome(homeTonic, appState.home.modeKey, {
+        includeExploratory: appState.mediantExploreMore
+      });
+      const filtered = allMediants.filter(m => {
+        if (appState.mediantDirectionFilter !== 'all' && m.direction !== appState.mediantDirectionFilter) return false;
+        if (appState.mediantCategoryFilter !== 'all' && m.category !== appState.mediantCategoryFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400">No mediant triads match the current filter combination.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((m, idx) => {
+        const cardId = `med-card-${m.id}-${idx}`;
+        const badgeCls = getCategoryBadgeClasses(m.badgeTone);
+        const isDiatonicExcludedInChart = m.category === 'Diatonic Mediant';
+        return `
+          <div id="${cardId}" class="bg-[#0d111a] border ${isDiatonicExcludedInChart ? 'border-rose-400/20 opacity-80' : 'border-white/[0.08] hover:border-white/20'} rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">${m.groupLabel}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">
+                  ${isDiatonicExcludedInChart ? '✕ Diatonic (Non-Chromatic)' : m.category}
+                </span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2">
+                <h5 class="font-serif text-xl font-bold ${isDiatonicExcludedInChart ? 'line-through decoration-rose-400/70 text-slate-400' : 'text-white'}">${m.displayChord} <span class="font-sans text-xs font-medium text-slate-300">${m.qualityLabel}</span></h5>
+                <span class="text-[10px] font-mono text-slate-400">${m.commonCount} common tone${m.commonCount === 1 ? '' : 's'}</span>
+              </div>
+
+              <div class="text-[11px] font-mono text-sky-300/90 bg-white/[0.03] rounded-lg px-2 py-1">
+                Triad: ${m.triadNotes.join(' - ')} <span class="text-slate-500">(${m.triadFormula})</span>
+              </div>
+
+              <p class="text-[11px] text-slate-400 leading-snug">${m.summary}</p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+              <button
+                type="button"
+                onclick="auditionKeyAndMode('${cardId}', ${m.pc}, '${m.modeKey}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 transition flex items-center gap-1"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Play</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="swapMediantIntoNeighborSlot('${m.id}')"
+                title="Place & pin this mediant into the circular Neighbor orbit"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-amber-500/20 text-slate-200 hover:text-amber-200 border border-white/10 hover:border-amber-400/30 transition flex items-center gap-1"
+              >
+                <span>★</span>
+                <span>Add to Orbit</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ============================================================================
+     * EVENT HANDLERS & INITIALIZATION
+     * ============================================================================
+     */
+    function handleStyleSelect(newStyleId) {
+      appState.styleId = newStyleId;
+      saveState();
+      renderStyleButtons();
+      const styleObj = STYLES.find(s => s.id === newStyleId);
+      if (styleObj) {
+        showToast(`Style set to ${styleObj.icon} ${styleObj.name}. Click "Roll Home" or "Roll All" when ready.`);
+      }
+    }
+
+    document.getElementById('adventureSlider').addEventListener('input', (e) => {
+      appState.adventureLevel = parseInt(e.target.value, 10);
+      renderSliderState();
+      saveState();
+    });
+
+    document.getElementById('rollNeighborsBtn').addEventListener('click', () => {
+      rollNeighborsOnly();
+      showToast(`Rolled unpinned Neighbors at Adventurousness Lvl ${appState.adventureLevel}.`);
+    });
+
+    document.getElementById('rollAllBtn').addEventListener('click', () => {
+      startNewSession(appState.styleId, true);
+      showToast('Rolled a fresh Home Key and unpinned Neighbors.');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+        e.preventDefault();
+        rollNeighborsOnly();
+      }
+    });
+
+    // Close touch popover when tapping empty orbit background
+    document.getElementById('radialStage').addEventListener('click', (e) => {
+      if (e.target.id === 'radialStage' || e.target.id === 'orbitSvg') {
+        hideRadialPopover();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      requestAnimationFrame(renderRadialOrbit);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const restored = loadState();
+      if (restored) {
+        renderAll();
+        const badgeText = document.getElementById('sessionStatusText');
+        if (badgeText) badgeText.textContent = 'Restored Previous Session';
+        showToast('Welcome back — your previous Home Key, custom notes, and radial palette were restored.');
+      } else {
+        appState.styleId = 'romantic';
+        appState.adventureLevel = 2;
+        const gTonic = TONICS.find(t => t.id === 'G');
+        const styleObj = STYLES[0];
+        appState.home = {
+          tonicId: 'G',
+          modeKey: 'minorDual',
+          ethos: styleObj.homeCandidates[0].ethos,
+          isCustom: false
+        };
+        appState.neighbors = generateNeighborsForSession(gTonic, 'minorDual', styleObj, 2, [], appState.home);
+        saveState();
+        renderAll();
+      }
+    });
+  </script>
+</body>
+</html>
