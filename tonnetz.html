@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tonnetz Explorer — Geometry of Music</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0d12',
+            charcoal: '#131620',
+            panel: '#181c28',
+            borderDark: '#262b3d',
+            amberGlow: '#f59e0b',
+            copper: '#d97706',
+            violetActive: '#a855f7',
+            magentaGlow: '#c026d3',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & SVG interactive styles */
+    body {
+      background-color: #0b0d12;
+      color: #f1f5f9;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0d12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262b3d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b425c;
+    }
+
+    /* Tonnetz SVG Transitions */
+    .triad-poly {
+      transition: fill 0.18s ease, stroke 0.18s ease, opacity 0.18s ease;
+      cursor: pointer;
+    }
+    .triad-poly:hover {
+      fill: rgba(168, 85, 247, 0.22);
+    }
+
+    .lattice-line {
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .note-node {
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .note-node:hover .node-circle {
+      stroke: #fbbf24;
+      stroke-width: 2.5px;
+    }
+    .note-node.active .node-circle {
+      fill: #9333ea;
+      stroke: #f3e8ff;
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 0 10px rgba(192, 38, 211, 0.85));
+    }
+    .note-node.active .node-label {
+      fill: #ffffff;
+      font-weight: 700;
+    }
+    .note-node.pedal-node .node-circle {
+      stroke: #38bdf8;
+      stroke-width: 3px;
+      stroke-dasharray: 3 2;
+    }
+
+    /* Subtle pulse for active triangle */
+    @keyframes pulseTriad {
+      0%, 100% { fill-opacity: 0.58; }
+      50% { fill-opacity: 0.74; }
+    }
+    .triad-active {
+      animation: pulseTriad 2.4s infinite ease-in-out;
+    }
+
+    /* Toast fade */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden font-sans antialiased">
+
+  <!-- TOP HEADER BAR -->
+  <header class="bg-charcoal/95 backdrop-blur-md border-b border-borderDark px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-30">
+    <!-- Brand & Title -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-purple-600/30 border border-amber-500/40 flex items-center justify-center shadow-inner">
+        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <polygon points="12 3 21 19 3 19" stroke="#a855f7" fill="rgba(168,85,247,0.2)"/>
+          <circle cx="12" cy="3" r="2.2" fill="#f59e0b"/>
+          <circle cx="21" cy="19" r="2.2" fill="#f59e0b"/>
+          <circle cx="3" cy="19" r="2.2" fill="#f59e0b"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100">Tonnetz Explorer</h1>
+          <span id="sessionStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 transition-all">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="sessionStatusText">Auto-Saved</span>
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Neo-Riemannian Harmonic Lattice &amp; Voice-Leading Geometry</p>
+      </div>
+    </div>
+
+    <!-- Right Utility & Persistence Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Notation Toggle -->
+      <button id="btnNotationToggle" title="Cycle Pitch Spelling (Both / Sharps / Flats)" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderDark text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+        <span class="text-amber-400 font-mono">♯/♭</span>
+        <span id="notationLabel">Both</span>
+      </button>
+
+      <!-- Audio Mute / Synth Settings -->
+      <button id="btnAudioToggle" title="Toggle Audio Engine" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderDark text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+        <svg id="iconSoundOn" class="w-4 h-4 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 text-rose-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+        </svg>
+        <span class="hidden md:inline" id="audioLabel">Synth On</span>
+      </button>
+
+      <!-- Export JSON -->
+      <button id="btnExportJson" title="Export Session as JSON" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderDark text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span class="hidden sm:inline">Export</span>
+      </button>
+
+      <!-- Import JSON -->
+      <label for="inputImportJson" title="Import Session JSON" class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderDark text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+        </svg>
+        <span class="hidden sm:inline">Import</span>
+        <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+      </label>
+
+      <!-- Download Standalone HTML -->
+      <button id="btnDownloadHtml" title="Save Standalone Offline HTML App" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-medium text-amber-300 flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+        </svg>
+        <span class="hidden lg:inline">Save HTML</span>
+      </button>
+
+      <!-- Reset Button -->
+      <button id="btnResetAll" title="Clear Active Notes & Reset Session" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-medium text-rose-300 transition">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: TONNETZ STAGE + INSPECTOR SIDEBAR -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / CENTER: INTERACTIVE 2D TONNETZ LATTICE -->
+    <section class="relative flex-1 min-h-[380px] lg:min-h-0 bg-obsidian flex flex-col overflow-hidden">
+
+      <!-- Floating Legend & Axis Guide Overlay (Top-Left) -->
+      <div class="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2 pointer-events-none">
+        <div class="bg-charcoal/85 backdrop-blur-md border border-borderDark rounded-xl px-3 py-1.5 text-[11px] text-slate-300 flex flex-wrap items-center gap-3 shadow-lg">
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-0.5 bg-amber-500 inline-block"></span>
+            <span>Horizontal: <strong class="text-amber-400">Perfect 5ths</strong></span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 inline-block border-b-[8px] border-b-purple-500 border-x-[5px] border-x-transparent"></span>
+            <span>▲ <strong class="text-purple-300">Major</strong></span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 inline-block border-t-[8px] border-t-fuchsia-500 border-x-[5px] border-x-transparent"></span>
+            <span>▼ <strong class="text-fuchsia-300">Minor</strong></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Floating Lattice Pan/Zoom & Clear Trail Controls (Top-Right) -->
+      <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+        <button id="btnClearTrail" class="px-2.5 py-1.5 rounded-lg bg-charcoal/90 hover:bg-slate-800 border border-borderDark text-[11px] font-medium text-slate-300 backdrop-blur-md shadow transition" title="Clear gray visited trail">
+          Clear Trail
+        </button>
+        <button id="btnSustainToggle" class="px-2.5 py-1.5 rounded-lg bg-charcoal/90 hover:bg-slate-800 border border-borderDark text-[11px] font-medium text-slate-300 backdrop-blur-md shadow transition" title="Toggle Latch / Sustain Mode for Individual Notes">
+          Latch: <span id="latchStatus" class="text-amber-400 font-semibold">OFF</span>
+        </button>
+        <button id="btnCenterView" class="p-1.5 rounded-lg bg-charcoal/90 hover:bg-slate-800 border border-borderDark text-slate-300 backdrop-blur-md shadow transition" title="Re-center Tonnetz Grid">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- SVG Canvas Container -->
+      <div id="tonnetzViewport" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative overflow-hidden">
+        <svg id="tonnetzSvg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Radial Glow Background -->
+            <radialGradient id="bgGlow" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stop-color="#191d2e" stop-opacity="0.9"/>
+              <stop offset="60%" stop-color="#0f121a" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#0b0d12" stop-opacity="1"/>
+            </radialGradient>
+
+            <!-- Active Triad Gradient -->
+            <linearGradient id="activeTriadGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a855f7" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="#c026d3" stop-opacity="0.62"/>
+            </linearGradient>
+
+            <!-- Node Glow Filter -->
+            <filter id="amberGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+
+          <!-- Background Rect -->
+          <rect width="100%" height="100%" fill="url(#bgGlow)" />
+
+          <!-- Pannable / Zoomable Lattice Group -->
+          <g id="latticeWorld">
+            <g id="layerVisitedTriangles"></g>
+            <g id="layerNeighborTriangles"></g>
+            <g id="layerInteractiveTriangles"></g>
+            <g id="layerGridLines"></g>
+            <g id="layerAxisHighlight"></g>
+            <g id="layerPitchNodes"></g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Bottom-Left Quick Interaction Tip -->
+      <div class="absolute bottom-3 left-3 z-10 pointer-events-none hidden sm:block">
+        <p class="text-[11px] text-slate-400 bg-charcoal/80 backdrop-blur px-2.5 py-1 rounded-lg border border-borderDark/70">
+          Click any <span class="text-purple-400 font-medium">triangle</span> to play a triad, click <span class="text-amber-400 font-medium">nodes</span> for single tones/clusters, or drag background to pan.
+        </p>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: NEO-RIEMANNIAN TRANSFORMATIONS & CHORD INSPECTOR -->
+    <aside class="w-full lg:w-[340px] xl:w-[370px] bg-charcoal border-t lg:border-t-0 lg:border-l border-borderDark flex flex-col justify-between overflow-y-auto z-20">
+      <div class="p-4 space-y-4">
+
+        <!-- Current Harmonic State Card -->
+        <div class="bg-panel rounded-2xl p-4 border border-borderDark shadow-lg relative overflow-hidden">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider font-semibold text-amber-400/90">Active Sonority</span>
+              <h2 id="activeChordName" class="text-2xl font-bold text-white tracking-tight mt-0.5">C Major</h2>
+              <p id="activeChordFormula" class="text-xs text-slate-400 font-mono mt-0.5">Root: C · Quality: Major Triad (▲)</p>
+            </div>
+            <button id="btnReplayActive" class="p-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white shadow-md shadow-purple-900/40 transition" title="Play Active Chord">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Active Pitch Pills -->
+          <div class="mt-3 pt-3 border-t border-borderDark/80 flex items-center justify-between gap-2">
+            <div id="activePitchPills" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically -->
+            </div>
+            <button id="btnAddToSequence" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs flex items-center gap-1 shadow transition shrink-0">
+              <span>+ Add Step</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Neo-Riemannian Transformations (P, R, L) -->
+        <div class="bg-panel rounded-2xl p-4 border border-borderDark">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Neo-Riemannian Moves</h3>
+            </div>
+            <!-- Info Tooltip Trigger -->
+            <div class="relative group">
+              <button type="button" class="text-slate-400 hover:text-amber-400 transition flex items-center gap-1 text-[11px]">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>US vs DE</span>
+              </button>
+              <div class="hidden group-hover:block absolute right-0 bottom-6 w-64 p-3 rounded-xl bg-obsidian border border-amber-500/40 text-[11px] text-slate-300 shadow-2xl z-50 leading-relaxed">
+                <strong class="text-amber-400 block mb-1">Naming Convention Note:</strong>
+                In US theory (used here), <strong>P</strong> = Parallel (C↔Cm) and <strong>R</strong> = Relative (C↔Am). In original German Riemann theory, <em>P</em> (Parallele) and <em>R</em> (Relative/Variant) are swapped!
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">
+            Flip a triad across one of its three edges—preserving <span class="text-slate-200 font-medium">2 common tones</span> while moving 1 voice by step:
+          </p>
+
+          <div class="grid grid-cols-3 gap-2">
+            <!-- P Transformation -->
+            <button id="btnTransformP" class="group flex flex-col items-center p-2.5 rounded-xl bg-charcoal hover:bg-purple-950/50 border border-borderDark hover:border-purple-500/60 transition text-center">
+              <span class="w-7 h-7 rounded-lg bg-purple-500/15 text-purple-300 font-mono font-bold text-sm flex items-center justify-center group-hover:bg-purple-500 group-hover:text-white transition">P</span>
+              <span class="text-[11px] font-semibold text-slate-200 mt-1.5">Parallel</span>
+              <span id="previewTargetP" class="text-[10px] font-mono text-amber-400 mt-0.5">→ Cm</span>
+            </button>
+
+            <!-- R Transformation -->
+            <button id="btnTransformR" class="group flex flex-col items-center p-2.5 rounded-xl bg-charcoal hover:bg-sky-950/50 border border-borderDark hover:border-sky-500/60 transition text-center">
+              <span class="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-300 font-mono font-bold text-sm flex items-center justify-center group-hover:bg-sky-500 group-hover:text-white transition">R</span>
+              <span class="text-[11px] font-semibold text-slate-200 mt-1.5">Relative</span>
+              <span id="previewTargetR" class="text-[10px] font-mono text-sky-400 mt-0.5">→ Am</span>
+            </button>
+
+            <!-- L Transformation -->
+            <button id="btnTransformL" class="group flex flex-col items-center p-2.5 rounded-xl bg-charcoal hover:bg-emerald-950/50 border border-borderDark hover:border-emerald-500/60 transition text-center">
+              <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 font-mono font-bold text-sm flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition">L</span>
+              <span class="text-[11px] font-semibold text-slate-200 mt-1.5">Leading</span>
+              <span id="previewTargetL" class="text-[10px] font-mono text-emerald-400 mt-0.5">→ Em</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Synth & Axis Highlight Controls -->
+        <div class="bg-panel rounded-2xl p-4 border border-borderDark space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Synth &amp; Geometry</h3>
+            <span id="axisNoteBadge" class="text-[11px] font-mono text-sky-400 hidden">Axis: E</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Timbre</label>
+              <select id="selectWaveform" class="w-full bg-charcoal border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-purple-500">
+                <option value="warmPad">Warm Analog Pad</option>
+                <option value="electricPiano">Rhodes / E-Piano</option>
+                <option value="organ">Cathedral Organ</option>
+                <option value="pluck">Acoustic Pluck</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Pedal / Axis Tone</label>
+              <select id="selectPedalTone" class="w-full bg-charcoal border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+                <option value="none">None</option>
+                <option value="0">C Axis</option>
+                <option value="7">G Axis</option>
+                <option value="2">D Axis</option>
+                <option value="9">A Axis</option>
+                <option value="4">E Axis (Satriani)</option>
+                <option value="11">B Axis</option>
+                <option value="5">F Axis</option>
+                <option value="10">Bb Axis</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Volume Slider -->
+          <div class="flex items-center gap-3 pt-1">
+            <span class="text-[11px] text-slate-400 w-12">Volume</span>
+            <input id="sliderVolume" type="range" min="0" max="100" value="70" class="flex-1 accent-purple-500 h-1.5 bg-charcoal rounded-lg cursor-pointer" />
+            <span id="volumeValue" class="text-[11px] font-mono text-slate-300 w-8 text-right">70%</span>
+          </div>
+        </div>
+
+        <!-- Video Concept Insight Box -->
+        <div id="presetStoryBox" class="bg-gradient-to-br from-purple-950/30 to-charcoal rounded-2xl p-3.5 border border-purple-500/25">
+          <div class="flex items-center gap-1.5 text-purple-300 text-xs font-semibold mb-1">
+            <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/>
+            </svg>
+            <span id="presetStoryTitle">Geometry of Music</span>
+          </div>
+          <p id="presetStoryText" class="text-[11px] text-slate-300 leading-relaxed">
+            In the Tonnetz, horizontal steps move by Perfect 5ths, while diagonal triangles form Major (▲) and Minor (▼) triads. Smooth progressions trace compact geometric shapes!
+          </p>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- BOTTOM DOCK: PROGRESSION SEQUENCER & VIDEO PRESETS -->
+  <footer class="bg-charcoal border-t border-borderDark px-4 py-3 z-30">
+    <div class="max-w-[1600px] mx-auto flex flex-col gap-2.5">
+
+      <!-- Top Row of Footer: Transport + Presets + Record -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Transport Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPlaySeq" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-purple-900/30 transition">
+            <svg id="iconPlaySeq" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+            </svg>
+            <svg id="iconStopSeq" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+              <rect x="5" y="5" width="10" height="10" rx="1.5"/>
+            </svg>
+            <span id="playSeqLabel">Play Loop</span>
+          </button>
+
+          <button id="btnRecordToggle" class="px-3 py-1.5 rounded-xl bg-panel hover:bg-slate-800 border border-borderDark text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="Automatically append clicked chords to the timeline">
+            <span id="recordDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 transition"></span>
+            <span>Auto-Record</span>
+          </button>
+
+          <!-- BPM Control -->
+          <div class="flex items-center gap-1.5 bg-panel border border-borderDark rounded-xl px-2.5 py-1">
+            <span class="text-[11px] text-slate-400">BPM</span>
+            <input id="inputBpm" type="number" min="40" max="220" value="96" class="w-12 bg-transparent text-xs font-mono font-semibold text-amber-400 focus:outline-none text-center" />
+          </div>
+
+          <button id="btnClearSeq" class="px-2.5 py-1.5 rounded-xl bg-panel hover:bg-rose-950/40 border border-borderDark hover:border-rose-500/40 text-xs text-slate-400 hover:text-rose-300 transition">
+            Clear Steps
+          </button>
+        </div>
+
+        <!-- Video Examples / Presets Selector -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90 hidden sm:inline">Video Examples:</span>
+          <select id="selectPreset" class="bg-panel border border-amber-500/35 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-100 focus:outline-none focus:border-amber-400 max-w-[260px] sm:max-w-xs">
+            <option value="neo_riemannian">1. Neo-Riemannian Tour (C → Cm → Am → Em)</option>
+            <option value="radiohead">2. Radiohead — Everything In Its Right Place</option>
+            <option value="pink_floyd">3. Pink Floyd — Shine On You Crazy Diamond</option>
+            <option value="steven_wilson">4. Steven Wilson — The Raven That Refused to Sing</option>
+            <option value="satriani">5. Joe Satriani — Not Of This Earth (E Axis)</option>
+          </select>
+          <button id="btnLoadPreset" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+            Load
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row of Footer: Horizontal Sequence Timeline Strip -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 min-h-[54px]" id="sequenceTimeline">
+        <!-- Steps rendered dynamically -->
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    /**
+     * TONNETZ EXPLORER — Complete Single-File Interactive Web App
+     * Inspired by Daniel Tompkins' "How Tonnetz Work, Geometry of Music Introduction"
+     * Features:
+     * - Interactive 2D Harmonic Lattice (Circle of Fifths horizontal, Major/Minor 3rds diagonal)
+     * - Polyphonic Web Audio API Synthesizer with multiple timbres & ADSR envelope
+     * - Neo-Riemannian Transformations (P, R, L) with neighbor previews
+     * - Progression Sequencer & 5 Famous Video Presets
+     * - Continuous localStorage Auto-Save & Session Resume + JSON Export/Import
+     */
+
+    const STORAGE_KEY = 'tonnetz_explorer_state_v1';
+
+    // Pitch class representations (0 = C, 1 = C#/Db, ..., 11 = B)
+    const PITCH_NAMES = [
+      { sharp: 'C',  flat: 'C',  both: 'C' },
+      { sharp: 'C♯', flat: 'D♭', both: 'C♯/D♭' },
+      { sharp: 'D',  flat: 'D',  both: 'D' },
+      { sharp: 'D♯', flat: 'E♭', both: 'E♭/D♯' },
+      { sharp: 'E',  flat: 'E',  both: 'E' },
+      { sharp: 'F',  flat: 'F',  both: 'F' },
+      { sharp: 'F♯', flat: 'G♭', both: 'F♯/G♭' },
+      { sharp: 'G',  flat: 'G',  both: 'G' },
+      { sharp: 'G♯', flat: 'A♭', both: 'A♭/G♯' },
+      { sharp: 'A',  flat: 'A',  both: 'A' },
+      { sharp: 'A♯', flat: 'B♭', both: 'B♭/A♯' },
+      { sharp: 'B',  flat: 'B',  both: 'B' }
+    ];
+
+    // Video Presets grounded in Daniel Tompkins' Tonnetz video
+    const VIDEO_PRESETS = {
+      neo_riemannian: {
+        title: "Neo-Riemannian Tour (P, R, L)",
+        story: "Starting from C Major (▲), watch how P flips downward to C Minor (▼), R slides to A Minor, and L shifts to E Minor—each move shares two notes and flips across a single triangle edge.",
+        bpm: 88,
+        pedalPc: null,
+        steps: [
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "Cm (P)", notes: [0, 3, 7], type: "minor", root: 0 },
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "Am (R)", notes: [9, 0, 4], type: "minor", root: 9 },
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "Em (L)", notes: [4, 7, 11], type: "minor", root: 4 }
+        ]
+      },
+      radiohead: {
+        title: "Radiohead — Everything In Its Right Place",
+        story: "Thom Yorke's iconic progression steps boldly outside a single diatonic key (C → E♭6 → F → C → D♭maj7), leaping horizontally and diagonally across the Tonnetz while keeping smooth upper voice-leading.",
+        bpm: 120,
+        pedalPc: null,
+        steps: [
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "E♭6", notes: [3, 7, 10, 0], type: "custom", root: 3 },
+          { label: "F", notes: [5, 9, 0], type: "major", root: 5 },
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "D♭maj7", notes: [1, 5, 8, 0], type: "custom", root: 1 }
+        ]
+      },
+      pink_floyd: {
+        title: "Pink Floyd — Shine On You Crazy Diamond",
+        story: "Features Syd's famous 4-note motif (B♭–F–G–E, tracing an E diminished edge) followed by the rich Gm → G♭ → B♭ → E♭ → Dm → Cm → B♭ → F harmonic descent across the lattice.",
+        bpm: 76,
+        pedalPc: null,
+        steps: [
+          { label: "Syd's Motif", notes: [10, 5, 7, 4], type: "custom", root: 4 },
+          { label: "Gm", notes: [7, 10, 2], type: "minor", root: 7 },
+          { label: "G♭", notes: [6, 10, 1], type: "major", root: 6 },
+          { label: "B♭", notes: [10, 2, 5], type: "major", root: 10 },
+          { label: "E♭", notes: [3, 7, 10], type: "major", root: 3 },
+          { label: "Dm", notes: [2, 5, 9], type: "minor", root: 2 },
+          { label: "Cm", notes: [0, 3, 7], type: "minor", root: 0 },
+          { label: "B♭", notes: [10, 2, 5], type: "major", root: 10 },
+          { label: "F", notes: [5, 9, 0], type: "major", root: 5 }
+        ]
+      },
+      steven_wilson: {
+        title: "Steven Wilson — The Raven That Refused to Sing",
+        story: "Demonstrates harmonic reflection across the horizontal C–G fifth axis: C Major (▲) and C Minor (▼) mirror each other directly, creating poignant bittersweet tension.",
+        bpm: 72,
+        pedalPc: 0,
+        steps: [
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "Cm", notes: [0, 3, 7], type: "minor", root: 0 },
+          { label: "A♭", notes: [8, 0, 3], type: "major", root: 8 },
+          { label: "Fm", notes: [5, 8, 0], type: "minor", root: 5 },
+          { label: "C", notes: [0, 4, 7], type: "major", root: 0 }
+        ]
+      },
+      satriani: {
+        title: "Joe Satriani — Not Of This Earth (E Axis)",
+        story: "Every chord pivots around a ringing 'E' pedal axis! Watch how chords orbit symmetrically around the E node along the Tonnetz diagonal.",
+        bpm: 108,
+        pedalPc: 4,
+        steps: [
+          { label: "E", notes: [4, 8, 11], type: "major", root: 4 },
+          { label: "C/E", notes: [0, 4, 7], type: "major", root: 0 },
+          { label: "A/E", notes: [9, 1, 4], type: "major", root: 9 },
+          { label: "Fmaj7/E", notes: [5, 9, 0, 4], type: "custom", root: 5 },
+          { label: "G6/E", notes: [7, 11, 2, 4], type: "custom", root: 7 },
+          { label: "Em", notes: [4, 7, 11], type: "minor", root: 4 }
+        ]
+      }
+    };
+
+    // Default Application State
+    const DEFAULT_STATE = {
+      activeNotes: [0, 4, 7],        // C Major triad pitch classes
+      activeTriad: { root: 0, type: 'major' }, // { root: 0..11, type: 'major'|'minor' } or null
+      visitedTriads: [],             // Array of "root-type" strings for gray trail
+      notation: 'both',              // 'both' | 'sharp' | 'flat'
+      waveform: 'warmPad',           // 'warmPad' | 'electricPiano' | 'organ' | 'pluck'
+      volume: 70,
+      audioEnabled: true,
+      latchMode: false,
+      pedalPc: null,
+      bpm: 96,
+      autoRecord: false,
+      activePresetKey: 'neo_riemannian',
+      sequence: JSON.parse(JSON.stringify(VIDEO_PRESETS.neo_riemannian.steps)),
+      pan: { x: 0, y: 0 },
+      zoom: 1
+    };
+
+    // Mutable Runtime State
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let isPlayingSeq = false;
+    let currentStepIndex = -1;
+    let seqTimer = null;
+    let saveDebounceTimer = null;
+
+    // Web Audio API Engine
+    let audioCtx = null;
+    let masterGain = null;
+
+    // Lattice Geometry Constants
+    const DX = 92;                          // Horizontal step (Perfect 5th = +7 semitones)
+    const DY = Math.round(DX * Math.sqrt(3) / 2); // Vertical row spacing (~80px)
+    const COLS = 17;                        // Columns (-8 to +8 around center)
+    const ROWS = 11;                        // Rows (-5 to +5 around center)
+
+    // Panning Interaction Variables
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let panStart = { x: 0, y: 0 };
+    let didDragMove = false;
+
+    // =========================================================================
+    // 1. PERSISTENCE (LOAD, AUTO-SAVE, EXPORT, IMPORT)
+    // =========================================================================
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+            ...parsed
+          };
+          setSessionBadge('Session Restored', true);
+          showToast('Previous Tonnetz session resumed automatically.', 'success');
+        } else {
+          setSessionBadge('Auto-Save Ready', false);
+        }
+      } catch (err) {
+        console.warn('Could not load saved state:', err);
+      }
+    }
+
+    function saveState() {
+      clearTimeout(saveDebounceTimer);
+      setSessionBadge('Saving...', false);
+      saveDebounceTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          setSessionBadge('Saved', false);
+        } catch (err) {
+          console.error('Failed to save to localStorage:', err);
+          setSessionBadge('Save Error', false);
+        }
+      }, 180);
+    }
+
+    function setSessionBadge(text, highlight) {
+      const badgeText = document.getElementById('sessionStatusText');
+      if (badgeText) badgeText.textContent = text;
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO SYNTHESIZER ENGINE
+    // =========================================================================
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = (appState.volume / 100) * 0.45;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function updateMasterVolume() {
+      if (masterGain && audioCtx) {
+        const target = appState.audioEnabled ? (appState.volume / 100) * 0.45 : 0;
+        masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.03);
+      }
+    }
+
+    /**
+     * Converts pitch classes (0..11) into pleasing voiced frequencies in Octave 3-4
+     */
+    function pitchClassesToFrequencies(pcs) {
+      if (!pcs || pcs.length === 0) return [];
+      const sorted = [...new Set(pcs.map(n => ((n % 12) + 12) % 12))];
+      // Anchor bass note around C3 (MIDI 48) to B3 (MIDI 59)
+      const baseMidi = 48 + sorted[0];
+      return sorted.map((pc, idx) => {
+        let midi = 48 + pc;
+        if (idx > 0 && midi <= baseMidi) midi += 12;
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      });
+    }
+
+    function playNotes(pcs, durationSec = 0.9) {
+      if (!appState.audioEnabled || !pcs || pcs.length === 0) return;
+      ensureAudioContext();
+
+      const now = audioCtx.currentTime;
+      const freqs = pitchClassesToFrequencies(pcs);
+      const polyScale = 1 / Math.sqrt(freqs.length);
+
+      freqs.forEach((freq, i) => {
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        let attack = 0.04;
+        let decay = 0.25;
+        let sustain = 0.55;
+        let release = 0.45;
+
+        if (appState.waveform === 'warmPad') {
+          osc1.type = 'sawtooth';
+          osc2.type = 'triangle';
+          osc2.detune.value = 6;
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1100, now);
+          filter.frequency.exponentialRampToValueAtTime(520, now + durationSec);
+          attack = 0.08;
+          release = 0.6;
+        } else if (appState.waveform === 'electricPiano') {
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc2.frequency.value = freq * 2;
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2200, now);
+          attack = 0.015;
+          decay = 0.35;
+          sustain = 0.25;
+          release = 0.4;
+        } else if (appState.waveform === 'organ') {
+          osc1.type = 'sine';
+          osc2.type = 'sine';
+          osc2.frequency.value = freq * 2;
+          filter.type = 'lowpass';
+          filter.frequency.value = 1800;
+          attack = 0.02;
+          sustain = 0.8;
+          release = 0.2;
+        } else {
+          // Acoustic Pluck
+          osc1.type = 'triangle';
+          osc2.type = 'sawtooth';
+          osc2.detune.value = -4;
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2600, now);
+          filter.frequency.exponentialRampToValueAtTime(320, now + durationSec * 0.8);
+          attack = 0.008;
+          decay = 0.28;
+          sustain = 0.1;
+          release = 0.3;
+        }
+
+        osc1.frequency.value = freq;
+        if (appState.waveform !== 'electricPiano' && appState.waveform !== 'organ') {
+          osc2.frequency.value = freq;
+        }
+
+        const subGain = audioCtx.createGain();
+        subGain.gain.value = 0.35;
+
+        osc1.connect(filter);
+        osc2.connect(subGain);
+        subGain.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+
+        const peak = 0.45 * polyScale;
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peak, now + attack);
+        env.gain.exponentialRampToValueAtTime(Math.max(0.001, peak * sustain), now + attack + decay);
+        env.gain.setValueAtTime(Math.max(0.001, peak * sustain), now + durationSec);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + release);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + durationSec + release + 0.05);
+        osc2.stop(now + durationSec + release + 0.05);
+      });
+    }
+
+    // =========================================================================
+    // 3. MUSIC THEORY & NEO-RIEMANNIAN LOGIC
+    // =========================================================================
+
+    function formatPitch(pc) {
+      const idx = ((pc % 12) + 12) % 12;
+      return PITCH_NAMES[idx][appState.notation] || PITCH_NAMES[idx].both;
+    }
+
+    function formatPitchShort(pc) {
+      const idx = ((pc % 12) + 12) % 12;
+      if (appState.notation === 'sharp') return PITCH_NAMES[idx].sharp;
+      if (appState.notation === 'flat') return PITCH_NAMES[idx].flat;
+      // Compact label inside circle node
+      const b = PITCH_NAMES[idx].both;
+      return b;
+    }
+
+    /**
+     * Given grid coordinates (col, row), returns the Pitch Class (0..11).
+     * Horizontal step (+1 col) = +7 semitones (Perfect 5th).
+     * Up-Right diagonal step (row - 1, col + 0.5) = +4 semitones (Major 3rd).
+     * Down-Right diagonal step (row + 1, col + 0.5) = +3 semitones (Minor 3rd).
+     */
+    function getGridPitchClass(col, row) {
+      // Using standard Tonnetz skew:
+      // Let row 0 be the C-G-D-A-E axis.
+      // Moving up one row (-1) shifts +4 semitones (Major 3rd) and +0.5*DX right.
+      // Moving down one row (+1) shifts -4 semitones (+8) and -0.5*DX left.
+      const pc = (col * 7 - row * 4) % 12;
+      return (pc + 12) % 12;
+    }
+
+    function getGridScreenPos(col, row) {
+      const x = (col - row * 0.5) * DX;
+      const y = row * DY;
+      return { x, y };
+    }
+
+    /**
+     * Computes Neo-Riemannian P, R, L transformations for a triad { root, type }
+     */
+    function getNeoRiemannianNeighbors(triad) {
+      if (!triad) return null;
+      const r = ((triad.root % 12) + 12) % 12;
+      if (triad.type === 'major') {
+        // Major triad: (r, r+4, r+7)
+        return {
+          P: { root: r, type: 'minor' },                 // C -> Cm
+          R: { root: (r + 9) % 12, type: 'minor' },      // C -> Am
+          L: { root: (r + 4) % 12, type: 'minor' }       // C -> Em
+        };
+      } else {
+        // Minor triad: (r, r+3, r+7)
+        return {
+          P: { root: r, type: 'major' },                 // Cm -> C
+          R: { root: (r + 3) % 12, type: 'major' },      // Cm -> Eb
+          L: { root: (r + 8) % 12, type: 'major' }       // Cm -> Ab
+        };
+      }
+    }
+
+    function getTriadNotes(triad) {
+      if (!triad) return [];
+      const r = ((triad.root % 12) + 12) % 12;
+      if (triad.type === 'major') {
+        return [r, (r + 4) % 12, (r + 7) % 12];
+      }
+      return [r, (r + 3) % 12, (r + 7) % 12];
+    }
+
+    function getTriadLabel(triad) {
+      if (!triad) return '';
+      const rootName = formatPitch(triad.root);
+      return triad.type === 'major' ? `${rootName}` : `${rootName}m`;
+    }
+
+    function getTriadFullName(triad) {
+      if (!triad) return '';
+      const rootName = formatPitch(triad.root);
+      return triad.type === 'major' ? `${rootName} Major` : `${rootName} Minor`;
+    }
+
+    /**
+     * Identifies whether an arbitrary set of pitch classes matches a Major/Minor triad or custom chord
+     */
+    function analyzePitchSet(pcs) {
+      const unique = [...new Set(pcs.map(n => ((n % 12) + 12) % 12))];
+      if (unique.length === 0) {
+        return { name: 'Silence', formula: 'No active pitch classes', triad: null };
+      }
+      if (unique.length === 1) {
+        return { name: `${formatPitch(unique[0])} Unison`, formula: 'Single Pitch Class', triad: null };
+      }
+      if (unique.length === 2) {
+        const diff = (unique[1] - unique[0] + 12) % 12;
+        const intervalNames = {
+          1: 'Minor 2nd', 2: 'Major 2nd', 3: 'Minor 3rd', 4: 'Major 3rd',
+          5: 'Perfect 4th', 6: 'Tritone', 7: 'Perfect 5th', 8: 'Minor 6th',
+          9: 'Major 6th', 10: 'Minor 7th', 11: 'Major 7th'
+        };
+        return {
+          name: `${formatPitch(unique[0])} + ${formatPitch(unique[1])}`,
+          formula: `Dyad · ${intervalNames[diff] || 'Interval'}`,
+          triad: null
+        };
+      }
+
+      // Check for exact Major or Minor triad
+      if (unique.length === 3) {
+        for (const root of unique) {
+          const hasM3 = unique.includes((root + 4) % 12);
+          const hasm3 = unique.includes((root + 3) % 12);
+          const hasP5 = unique.includes((root + 7) % 12);
+          const hasDim5 = unique.includes((root + 6) % 12);
+          const hasAug5 = unique.includes((root + 8) % 12);
+
+          if (hasM3 && hasP5) {
+            return {
+              name: `${formatPitch(root)} Major`,
+              formula: `Root: ${formatPitch(root)} · Major Triad (▲)`,
+              triad: { root, type: 'major' }
+            };
+          }
+          if (hasm3 && hasP5) {
+            return {
+              name: `${formatPitch(root)} Minor`,
+              formula: `Root: ${formatPitch(root)} · Minor Triad (▼)`,
+              triad: { root, type: 'minor' }
+            };
+          }
+          if (hasm3 && hasDim5) {
+            return {
+              name: `${formatPitch(root)}dim`,
+              formula: `Diminished Triad (1 - ♭3 - ♭5)`,
+              triad: null
+            };
+          }
+          if (hasM3 && hasAug5) {
+            return {
+              name: `${formatPitch(root)}aug`,
+              formula: `Augmented Triad (1 - 3 - ♯5)`,
+              triad: null
+            };
+          }
+        }
+      }
+
+      // 4-note chord recognition (7ths / 6ths)
+      if (unique.length === 4) {
+        for (const root of unique) {
+          const intervals = unique.map(n => (n - root + 12) % 12).sort((a, b) => a - b).join(',');
+          if (intervals === '0,4,7,11') return { name: `${formatPitch(root)}maj7`, formula: 'Major 7th Tetrad', triad: { root, type: 'major' } };
+          if (intervals === '0,4,7,10') return { name: `${formatPitch(root)}7`, formula: 'Dominant 7th Tetrad', triad: { root, type: 'major' } };
+          if (intervals === '0,3,7,10') return { name: `${formatPitch(root)}m7`, formula: 'Minor 7th Tetrad', triad: { root, type: 'minor' } };
+          if (intervals === '0,4,7,9')  return { name: `${formatPitch(root)}6`, formula: 'Major 6th Tetrad', triad: { root, type: 'major' } };
+        }
+      }
+
+      return {
+        name: unique.map(formatPitch).join(' – '),
+        formula: `${unique.length}-Note Pitch Cluster`,
+        triad: null
+      };
+    }
+
+    // =========================================================================
+    // 4. SVG TONNETZ LATTICE RENDERING
+    // =========================================================================
+
+    function buildTonnetzSvg() {
+      const layerVisited = document.getElementById('layerVisitedTriangles');
+      const layerNeighbors = document.getElementById('layerNeighborTriangles');
+      const layerTriangles = document.getElementById('layerInteractiveTriangles');
+      const layerLines = document.getElementById('layerGridLines');
+      const layerAxis = document.getElementById('layerAxisHighlight');
+      const layerNodes = document.getElementById('layerPitchNodes');
+
+      layerVisited.innerHTML = '';
+      layerNeighbors.innerHTML = '';
+      layerTriangles.innerHTML = '';
+      layerLines.innerHTML = '';
+      layerAxis.innerHTML = '';
+      layerNodes.innerHTML = '';
+
+      const halfCols = Math.floor(COLS / 2);
+      const halfRows = Math.floor(ROWS / 2);
+
+      // Compute P, R, L neighbors of active triad for subtle edge hints
+      const neighbors = appState.activeTriad ? getNeoRiemannianNeighbors(appState.activeTriad) : null;
+      const neighborMap = {};
+      if (neighbors) {
+        neighborMap[`${neighbors.P.root}-${neighbors.P.type}`] = { code: 'P', color: 'rgba(168, 85, 247, 0.22)', stroke: '#a855f7' };
+        neighborMap[`${neighbors.R.root}-${neighbors.R.type}`] = { code: 'R', color: 'rgba(56, 189, 248, 0.20)', stroke: '#38bdf8' };
+        neighborMap[`${neighbors.L.root}-${neighbors.L.type}`] = { code: 'L', color: 'rgba(52, 211, 153, 0.20)', stroke: '#34d399' };
+      }
+
+      // 1. Render Triangles (Major ▲ and Minor ▼)
+      for (let r = -halfRows; r < halfRows; r++) {
+        for (let c = -halfCols; c < halfCols; c++) {
+          // Vertices in grid space:
+          // A = (c, r), B = (c+1, r) [horizontal fifth], C_up = (c, r-1) [major 3rd up-right], C_down = (c+1, r+1) [minor 3rd down-right]
+          const pA = getGridScreenPos(c, r);
+          const pB = getGridScreenPos(c + 1, r);
+          const pUp = getGridScreenPos(c, r - 1);
+          const pDown = getGridScreenPos(c + 1, r + 1);
+
+          const pcA = getGridPitchClass(c, r);         // Root
+          const pcB = getGridPitchClass(c + 1, r);     // Perfect 5th
+          const pcUp = getGridPitchClass(c, r - 1);    // Major 3rd
+          const pcDown = getGridPitchClass(c + 1, r + 1); // Minor 3rd
+
+          // UPWARD TRIANGLE = MAJOR TRIAD (pcA, pcUp, pcB)
+          renderTrianglePolygon({
+            points: [pA, pB, pUp],
+            triad: { root: pcA, type: 'major' },
+            notes: [pcA, pcUp, pcB],
+            neighborMap,
+            layerVisited,
+            layerNeighbors,
+            layerTriangles
+          });
+
+          // DOWNWARD TRIANGLE = MINOR TRIAD (pcA, pcDown, pcB)
+          renderTrianglePolygon({
+            points: [pA, pB, pDown],
+            triad: { root: pcA, type: 'minor' },
+            notes: [pcA, pcDown, pcB],
+            neighborMap,
+            layerVisited,
+            layerNeighbors,
+            layerTriangles
+          });
+        }
+      }
+
+      // 2. Render Lattice Lines (Fifths, Major 3rds, Minor 3rds)
+      for (let r = -halfRows; r <= halfRows; r++) {
+        for (let c = -halfCols; c <= halfCols; c++) {
+          const p1 = getGridScreenPos(c, r);
+
+          // Horizontal Fifth line (c -> c+1)
+          if (c < halfCols) {
+            const pRight = getGridScreenPos(c + 1, r);
+            appendLine(layerLines, p1, pRight, '#d97706', 1.6, 0.55);
+          }
+
+          // Up-Right Major 3rd line (r -> r-1)
+          if (r > -halfRows) {
+            const pUpRight = getGridScreenPos(c, r - 1);
+            appendLine(layerLines, p1, pUpRight, '#b45309', 1.25, 0.42);
+          }
+
+          // Down-Right Minor 3rd line (c,r -> c+1, r+1)
+          if (c < halfCols && r < halfRows) {
+            const pDownRight = getGridScreenPos(c + 1, r + 1);
+            appendLine(layerLines, p1, pDownRight, '#92400e', 1.25, 0.38);
+          }
+        }
+      }
+
+      // 3. Highlight Pedal / Axis Line if selected (e.g., E Axis in Satriani's "Not Of This Earth")
+      if (appState.pedalPc !== null && appState.pedalPc !== undefined) {
+        const targetPc = Number(appState.pedalPc);
+        for (let r = -halfRows; r <= halfRows; r++) {
+          for (let c = -halfCols; c <= halfCols; c++) {
+            if (getGridPitchClass(c, r) === targetPc) {
+              const p1 = getGridScreenPos(c, r);
+              // Connect along the diagonal axis where pitch class repeats every 3 rows / 4 cols
+              const pNext = getGridScreenPos(c + 4, r + 7);
+              const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+              line.setAttribute('x1', p1.x);
+              line.setAttribute('y1', p1.y);
+              line.setAttribute('x2', pNext.x);
+              line.setAttribute('y2', pNext.y);
+              line.setAttribute('stroke', '#38bdf8');
+              line.setAttribute('stroke-width', '2.5');
+              line.setAttribute('stroke-dasharray', '6 5');
+              line.setAttribute('opacity', '0.5');
+              layerAxis.appendChild(line);
+            }
+          }
+        }
+      }
+
+      // 4. Render Circular Pitch Nodes
+      const activeSet = new Set(appState.activeNotes.map(n => ((n % 12) + 12) % 12));
+      for (let r = -halfRows; r <= halfRows; r++) {
+        for (let c = -halfCols; c <= halfCols; c++) {
+          const pos = getGridScreenPos(c, r);
+          const pc = getGridPitchClass(c, r);
+          const isActive = activeSet.has(pc);
+          const isPedal = appState.pedalPc !== null && Number(appState.pedalPc) === pc;
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+          g.setAttribute('class', `note-node ${isActive ? 'active' : ''} ${isPedal ? 'pedal-node' : ''}`);
+
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('r', isActive ? '21' : '18.5');
+          circle.setAttribute('fill', isActive ? '#9333ea' : '#131620');
+          circle.setAttribute('stroke', isActive ? '#f3e8ff' : '#d97706');
+          circle.setAttribute('stroke-width', isActive ? '2.5' : '1.7');
+          circle.setAttribute('class', 'node-circle');
+
+          const labelText = formatPitchShort(pc);
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dy', '0.35em');
+          text.setAttribute('fill', isActive ? '#ffffff' : '#f8fafc');
+          text.setAttribute('font-size', labelText.length > 3 ? '9.5' : '12');
+          text.setAttribute('font-family', 'Inter, sans-serif');
+          text.setAttribute('font-weight', isActive ? '700' : '600');
+          text.setAttribute('class', 'node-label pointer-events-none');
+          text.textContent = labelText;
+
+          g.appendChild(circle);
+          g.appendChild(text);
+
+          // Click / Tap individual node
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (didDragMove) return;
+            handleNodeClick(pc);
+          });
+
+          layerNodes.appendChild(g);
+        }
+      }
+
+      applyWorldTransform();
+    }
+
+    function renderTrianglePolygon({ points, triad, notes, neighborMap, layerVisited, layerNeighbors, layerTriangles }) {
+      const key = `${triad.root}-${triad.type}`;
+      const isCurrentTriad = appState.activeTriad &&
+        appState.activeTriad.root === triad.root &&
+        appState.activeTriad.type === triad.type;
+      const isVisited = appState.visitedTriads.includes(key);
+      const neighborInfo = neighborMap[key];
+
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      const ptsStr = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      poly.setAttribute('points', ptsStr);
+
+      let fill = 'rgba(255, 255, 255, 0.008)';
+      let stroke = 'none';
+      let strokeWidth = '0';
+
+      if (isCurrentTriad) {
+        fill = 'url(#activeTriadGrad)';
+        stroke = '#e879f9';
+        strokeWidth = '2.5';
+        poly.setAttribute('class', 'triad-poly triad-active');
+      } else if (neighborInfo) {
+        fill = neighborInfo.color;
+        stroke = neighborInfo.stroke;
+        strokeWidth = '1.2';
+        poly.setAttribute('class', 'triad-poly');
+      } else if (isVisited) {
+        fill = 'rgba(148, 163, 184, 0.16)';
+        poly.setAttribute('class', 'triad-poly');
+      } else {
+        poly.setAttribute('class', 'triad-poly');
+      }
+
+      poly.setAttribute('fill', fill);
+      if (stroke !== 'none') {
+        poly.setAttribute('stroke', stroke);
+        poly.setAttribute('stroke-width', strokeWidth);
+      }
+
+      poly.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (didDragMove) return;
+        selectTriad(triad, true, true);
+      });
+
+      // Add subtle triad label at centroid for active or P/R/L neighbor triangles
+      const cx = (points[0].x + points[1].x + points[2].x) / 3;
+      const cy = (points[0].y + points[1].y + points[2].y) / 3;
+
+      if (isCurrentTriad) {
+        layerTriangles.appendChild(poly);
+        const lbl = createSvgText(cx, cy + 4, getTriadLabel(triad), '#ffffff', '12', '700');
+        layerTriangles.appendChild(lbl);
+      } else if (neighborInfo) {
+        layerNeighbors.appendChild(poly);
+        const lbl = createSvgText(cx, cy + 4, `${neighborInfo.code}: ${getTriadLabel(triad)}`, neighborInfo.stroke, '10', '600');
+        layerNeighbors.appendChild(lbl);
+      } else if (isVisited) {
+        layerVisited.appendChild(poly);
+        layerTriangles.appendChild(poly.cloneNode(true));
+        // Reattach listener to interactive top layer
+        layerTriangles.lastChild.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (didDragMove) return;
+          selectTriad(triad, true, true);
+        });
+      } else {
+        layerTriangles.appendChild(poly);
+      }
+    }
+
+    function createSvgText(x, y, content, fill, fontSize, fontWeight) {
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', x.toFixed(1));
+      txt.setAttribute('y', y.toFixed(1));
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', fill);
+      txt.setAttribute('font-size', fontSize);
+      txt.setAttribute('font-weight', fontWeight);
+      txt.setAttribute('class', 'pointer-events-none select-none');
+      txt.textContent = content;
+      return txt;
+    }
+
+    function appendLine(parent, p1, p2, stroke, width, opacity) {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', p1.x.toFixed(1));
+      line.setAttribute('y1', p1.y.toFixed(1));
+      line.setAttribute('x2', p2.x.toFixed(1));
+      line.setAttribute('y2', p2.y.toFixed(1));
+      line.setAttribute('stroke', stroke);
+      line.setAttribute('stroke-width', width);
+      line.setAttribute('opacity', opacity);
+      line.setAttribute('class', 'lattice-line');
+      parent.appendChild(line);
+    }
+
+    function applyWorldTransform() {
+      const viewport = document.getElementById('tonnetzViewport');
+      const world = document.getElementById('latticeWorld');
+      if (!viewport || !world) return;
+      const rect = viewport.getBoundingClientRect();
+      const centerX = rect.width / 2 + appState.pan.x;
+      const centerY = rect.height / 2 + appState.pan.y;
+      world.setAttribute('transform', `translate(${centerX.toFixed(1)}, ${centerY.toFixed(1)}) scale(${appState.zoom})`);
+    }
+
+    // =========================================================================
+    // 5. INTERACTION HANDLERS (TRIADS, NODES, P/R/L, SEQUENCER)
+    // =========================================================================
+
+    function selectTriad(triad, shouldPlay = true, allowRecord = false) {
+      const notes = getTriadNotes(triad);
+      const key = `${triad.root}-${triad.type}`;
+
+      appState.activeTriad = { root: triad.root, type: triad.type };
+      appState.activeNotes = notes;
+
+      if (!appState.visitedTriads.includes(key)) {
+        appState.visitedTriads.push(key);
+        if (appState.visitedTriads.length > 24) appState.visitedTriads.shift();
+      }
+
+      if (shouldPlay) playNotes(notes, 0.95);
+
+      if (allowRecord && appState.autoRecord) {
+        appendStepToSequence({
+          label: getTriadLabel(triad),
+          notes: [...notes],
+          type: triad.type,
+          root: triad.root
+        });
+      }
+
+      syncAllUI();
+      saveState();
+    }
+
+    function handleNodeClick(pc) {
+      const cleanPc = ((pc % 12) + 12) % 12;
+
+      if (appState.latchMode) {
+        // Toggle pitch class in active cluster
+        const exists = appState.activeNotes.includes(cleanPc);
+        if (exists) {
+          appState.activeNotes = appState.activeNotes.filter(n => n !== cleanPc);
+        } else {
+          appState.activeNotes = [...appState.activeNotes, cleanPc];
+        }
+      } else {
+        // Play single pitch class immediately
+        appState.activeNotes = [cleanPc];
+      }
+
+      const analysis = analyzePitchSet(appState.activeNotes);
+      appState.activeTriad = analysis.triad;
+
+      if (analysis.triad) {
+        const key = `${analysis.triad.root}-${analysis.triad.type}`;
+        if (!appState.visitedTriads.includes(key)) {
+          appState.visitedTriads.push(key);
+        }
+      }
+
+      playNotes(appState.activeNotes.length > 0 ? appState.activeNotes : [cleanPc], 0.75);
+
+      if (appState.autoRecord && appState.activeNotes.length > 0) {
+        appendStepToSequence({
+          label: analysis.name.replace(' Major', '').replace(' Minor', 'm'),
+          notes: [...appState.activeNotes],
+          type: analysis.triad ? analysis.triad.type : 'custom',
+          root: analysis.triad ? analysis.triad.root : appState.activeNotes[0]
+        });
+      }
+
+      syncAllUI();
+      saveState();
+    }
+
+    function applyTransformation(code) {
+      // If no active triad yet, default to C Major
+      const baseTriad = appState.activeTriad || { root: 0, type: 'major' };
+      const neighbors = getNeoRiemannianNeighbors(baseTriad);
+      if (neighbors && neighbors[code]) {
+        selectTriad(neighbors[code], true, true);
+      }
+    }
+
+    // =========================================================================
+    // 6. SEQUENCER & PRESETS
+    // =========================================================================
+
+    function appendStepToSequence(stepObj) {
+      appState.sequence.push(stepObj);
+      renderSequenceTimeline();
+      saveState();
+    }
+
+    function removeSequenceStep(index) {
+      appState.sequence.splice(index, 1);
+      if (currentStepIndex >= appState.sequence.length) {
+        currentStepIndex = -1;
+      }
+      renderSequenceTimeline();
+      saveState();
+    }
+
+    function activateSequenceStep(index, shouldPlay = true) {
+      const step = appState.sequence[index];
+      if (!step) return;
+      currentStepIndex = index;
+
+      appState.activeNotes = [...step.notes];
+      const analysis = analyzePitchSet(step.notes);
+      appState.activeTriad = analysis.triad || (step.type === 'major' || step.type === 'minor' ? { root: step.root, type: step.type } : null);
+
+      if (appState.activeTriad) {
+        const key = `${appState.activeTriad.root}-${appState.activeTriad.type}`;
+        if (!appState.visitedTriads.includes(key)) {
+          appState.visitedTriads.push(key);
+        }
+      }
+
+      const beatDuration = 60 / Math.max(40, Math.min(220, appState.bpm));
+      if (shouldPlay) {
+        playNotes(step.notes, Math.max(0.45, beatDuration * 1.6));
+      }
+
+      syncAllUI();
+    }
+
+    function startSequencePlayback() {
+      if (appState.sequence.length === 0) {
+        showToast('Add at least one chord step to the timeline first!', 'info');
+        return;
+      }
+      ensureAudioContext();
+      isPlayingSeq = true;
+      updateTransportButtons();
+
+      let stepPtr = currentStepIndex >= 0 ? currentStepIndex : 0;
+
+      const tick = () => {
+        if (!isPlayingSeq || appState.sequence.length === 0) return;
+        activateSequenceStep(stepPtr, true);
+        stepPtr = (stepPtr + 1) % appState.sequence.length;
+        const intervalMs = (60 / Math.max(40, Math.min(220, appState.bpm))) * 1000 * 2; // 2 beats per chord
+        seqTimer = setTimeout(tick, intervalMs);
+      };
+
+      tick();
+    }
+
+    function stopSequencePlayback() {
+      isPlayingSeq = false;
+      clearTimeout(seqTimer);
+      currentStepIndex = -1;
+      updateTransportButtons();
+      renderSequenceTimeline();
+    }
+
+    function updateTransportButtons() {
+      const iconPlay = document.getElementById('iconPlaySeq');
+      const iconStop = document.getElementById('iconStopSeq');
+      const label = document.getElementById('playSeqLabel');
+
+      if (isPlayingSeq) {
+        iconPlay.classList.add('hidden');
+        iconStop.classList.remove('hidden');
+        label.textContent = 'Stop Loop';
+      } else {
+        iconPlay.classList.remove('hidden');
+        iconStop.classList.add('hidden');
+        label.textContent = 'Play Loop';
+      }
+    }
+
+    function loadPreset(presetKey) {
+      const preset = VIDEO_PRESETS[presetKey];
+      if (!preset) return;
+
+      stopSequencePlayback();
+      appState.activePresetKey = presetKey;
+      appState.bpm = preset.bpm;
+      appState.pedalPc = preset.pedalPc;
+      appState.visitedTriads = [];
+      appState.sequence = JSON.parse(JSON.stringify(preset.steps));
+
+      document.getElementById('inputBpm').value = preset.bpm;
+      document.getElementById('selectPedalTone').value = preset.pedalPc === null ? 'none' : String(preset.pedalPc);
+      document.getElementById('presetStoryTitle').textContent = preset.title;
+      document.getElementById('presetStoryText').textContent = preset.story;
+
+      if (appState.sequence.length > 0) {
+        activateSequenceStep(0, true);
+      } else {
+        syncAllUI();
+      }
+      saveState();
+      showToast(`Loaded: ${preset.title}`, 'success');
+    }
+
+    // =========================================================================
+    // 7. UI SYNCHRONIZATION
+    // =========================================================================
+
+    function syncAllUI() {
+      buildTonnetzSvg();
+      updateInspectorPanel();
+      renderSequenceTimeline();
+      updateHeaderControls();
+    }
+
+    function updateHeaderControls() {
+      const notationMap = { both: 'Both', sharp: 'Sharps ♯', flat: 'Flats ♭' };
+      document.getElementById('notationLabel').textContent = notationMap[appState.notation] || 'Both';
+
+      const iconOn = document.getElementById('iconSoundOn');
+      const iconOff = document.getElementById('iconSoundOff');
+      const audioLbl = document.getElementById('audioLabel');
+      if (appState.audioEnabled) {
+        iconOn.classList.remove('hidden');
+        iconOff.classList.add('hidden');
+        audioLbl.textContent = 'Synth On';
+      } else {
+        iconOn.classList.add('hidden');
+        iconOff.classList.remove('hidden');
+        audioLbl.textContent = 'Muted';
+      }
+
+      document.getElementById('latchStatus').textContent = appState.latchMode ? 'ON' : 'OFF';
+      document.getElementById('selectWaveform').value = appState.waveform;
+      document.getElementById('sliderVolume').value = appState.volume;
+      document.getElementById('volumeValue').textContent = `${appState.volume}%`;
+      document.getElementById('inputBpm').value = appState.bpm;
+      document.getElementById('selectPreset').value = appState.activePresetKey || 'neo_riemannian';
+
+      const recDot = document.getElementById('recordDot');
+      if (appState.autoRecord) {
+        recDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping';
+      } else {
+        recDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      }
+
+      const pedalBadge = document.getElementById('axisNoteBadge');
+      if (appState.pedalPc !== null && appState.pedalPc !== undefined) {
+        pedalBadge.textContent = `Axis: ${formatPitch(Number(appState.pedalPc))}`;
+        pedalBadge.classList.remove('hidden');
+      } else {
+        pedalBadge.classList.add('hidden');
+      }
+    }
+
+    function updateInspectorPanel() {
+      const analysis = analyzePitchSet(appState.activeNotes);
+      document.getElementById('activeChordName').textContent = analysis.name;
+      document.getElementById('activeChordFormula').textContent = analysis.formula;
+
+      // Render active pitch pills
+      const pillsEl = document.getElementById('activePitchPills');
+      pillsEl.innerHTML = '';
+      const sortedUnique = [...new Set(appState.activeNotes.map(n => ((n % 12) + 12) % 12))];
+      if (sortedUnique.length === 0) {
+        pillsEl.innerHTML = `<span class="text-xs text-slate-500 italic">Click lattice to activate notes</span>`;
+      } else {
+        sortedUnique.forEach(pc => {
+          const pill = document.createElement('span');
+          pill.className = 'px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-200 font-mono text-xs font-semibold';
+          pill.textContent = formatPitch(pc);
+          pillsEl.appendChild(pill);
+        });
+      }
+
+      // Update Neo-Riemannian P, R, L target labels
+      const triadForNRO = appState.activeTriad || { root: 0, type: 'major' };
+      const neighbors = getNeoRiemannianNeighbors(triadForNRO);
+      if (neighbors) {
+        document.getElementById('previewTargetP').textContent = `→ ${getTriadLabel(neighbors.P)}`;
+        document.getElementById('previewTargetR').textContent = `→ ${getTriadLabel(neighbors.R)}`;
+        document.getElementById('previewTargetL').textContent = `→ ${getTriadLabel(neighbors.L)}`;
+      }
+    }
+
+    function renderSequenceTimeline() {
+      const container = document.getElementById('sequenceTimeline');
+      container.innerHTML = '';
+
+      if (appState.sequence.length === 0) {
+        container.innerHTML = `
+          <div class="w-full py-2.5 px-4 rounded-xl border border-dashed border-borderDark text-center text-xs text-slate-500">
+            Progression timeline is empty. Click <strong class="text-amber-400">+ Add Step</strong> or enable <strong class="text-slate-300">Auto-Record</strong> while clicking triangles!
+          </div>
+        `;
+        return;
+      }
+
+      appState.sequence.forEach((step, idx) => {
+        const isCurrent = idx === currentStepIndex;
+        const card = document.createElement('div');
+        card.className = `group relative flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer shrink-0 transition ${
+          isCurrent
+            ? 'bg-purple-600/30 border-purple-400 shadow-lg shadow-purple-900/40 scale-[1.03]'
+            : 'bg-panel hover:bg-slate-800/90 border-borderDark'
+        }`;
+
+        const notesStr = step.notes.map(formatPitch).join('-');
+        card.innerHTML = `
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-mono text-slate-500">${idx + 1}.</span>
+              <span class="text-xs font-bold ${isCurrent ? 'text-white' : 'text-slate-100'}">${step.label}</span>
+            </div>
+            <span class="text-[10px] font-mono text-amber-400/80 mt-0.5">${notesStr}</span>
+          </div>
+          <button data-del="${idx}" class="ml-1.5 p-1 rounded-md text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 opacity-75 group-hover:opacity-100 transition" title="Remove step">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        `;
+
+        card.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-del]');
+          if (delBtn) {
+            e.stopPropagation();
+            removeSequenceStep(Number(delBtn.dataset.del));
+            return;
+          }
+          activateSequenceStep(idx, true);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 8. TOAST NOTIFICATIONS & FILE EXPORT / DOWNLOAD
+    // =========================================================================
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const borderCol = type === 'success' ? 'border-emerald-500/50 text-emerald-200' : 'border-purple-500/50 text-slate-200';
+      toast.className = `toast-enter bg-charcoal/95 backdrop-blur-md border ${borderCol} px-3.5 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-purple-400'}"></span>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    function exportSessionJson() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tonnetz-session-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Session exported as JSON.', 'success');
+    }
+
+    function downloadStandaloneHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tonnetz-explorer.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Standalone HTML file downloaded!', 'success');
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & PAN/ZOOM SETUP
+    // =========================================================================
+
+    function bindEvents() {
+      // Header Controls
+      document.getElementById('btnNotationToggle').addEventListener('click', () => {
+        const order = ['both', 'sharp', 'flat'];
+        appState.notation = order[(order.indexOf(appState.notation) + 1) % order.length];
+        syncAllUI();
+        saveState();
+      });
+
+      document.getElementById('btnAudioToggle').addEventListener('click', () => {
+        appState.audioEnabled = !appState.audioEnabled;
+        if (appState.audioEnabled) ensureAudioContext();
+        updateMasterVolume();
+        updateHeaderControls();
+        saveState();
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', exportSessionJson);
+      document.getElementById('btnDownloadHtml').addEventListener('click', downloadStandaloneHtml);
+
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            appState = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...imported };
+            stopSequencePlayback();
+            syncAllUI();
+            saveState();
+            showToast('Session restored from JSON file!', 'success');
+          } catch (err) {
+            showToast('Invalid JSON session file.', 'info');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        stopSequencePlayback();
+        appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        localStorage.removeItem(STORAGE_KEY);
+        syncAllUI();
+        saveState();
+        showToast('Tonnetz reset to default state.', 'info');
+      });
+
+      // Lattice Controls
+      document.getElementById('btnClearTrail').addEventListener('click', () => {
+        appState.visitedTriads = appState.activeTriad ? [`${appState.activeTriad.root}-${appState.activeTriad.type}`] : [];
+        buildTonnetzSvg();
+        saveState();
+      });
+
+      document.getElementById('btnSustainToggle').addEventListener('click', () => {
+        appState.latchMode = !appState.latchMode;
+        updateHeaderControls();
+        saveState();
+        showToast(`Multi-note Latch mode ${appState.latchMode ? 'enabled' : 'disabled'}.`);
+      });
+
+      document.getElementById('btnCenterView').addEventListener('click', () => {
+        appState.pan = { x: 0, y: 0 };
+        appState.zoom = 1;
+        applyWorldTransform();
+        saveState();
+      });
+
+      // Inspector & Neo-Riemannian Buttons
+      document.getElementById('btnReplayActive').addEventListener('click', () => {
+        playNotes(appState.activeNotes, 1.0);
+      });
+
+      document.getElementById('btnAddToSequence').addEventListener('click', () => {
+        if (appState.activeNotes.length === 0) return;
+        const analysis = analyzePitchSet(appState.activeNotes);
+        appendStepToSequence({
+          label: analysis.name.replace(' Major', '').replace(' Minor', 'm'),
+          notes: [...appState.activeNotes],
+          type: analysis.triad ? analysis.triad.type : 'custom',
+          root: analysis.triad ? analysis.triad.root : appState.activeNotes[0]
+        });
+        showToast(`Added "${analysis.name}" to progression.`);
+      });
+
+      document.getElementById('btnTransformP').addEventListener('click', () => applyTransformation('P'));
+      document.getElementById('btnTransformR').addEventListener('click', () => applyTransformation('R'));
+      document.getElementById('btnTransformL').addEventListener('click', () => applyTransformation('L'));
+
+      // Synth & Geometry Settings
+      document.getElementById('selectWaveform').addEventListener('change', (e) => {
+        appState.waveform = e.target.value;
+        playNotes(appState.activeNotes, 0.7);
+        saveState();
+      });
+
+      document.getElementById('selectPedalTone').addEventListener('change', (e) => {
+        appState.pedalPc = e.target.value === 'none' ? null : Number(e.target.value);
+        syncAllUI();
+        saveState();
+      });
+
+      document.getElementById('sliderVolume').addEventListener('input', (e) => {
+        appState.volume = Number(e.target.value);
+        updateMasterVolume();
+        document.getElementById('volumeValue').textContent = `${appState.volume}%`;
+        saveState();
+      });
+
+      // Sequencer & Presets
+      document.getElementById('btnPlaySeq').addEventListener('click', () => {
+        if (isPlayingSeq) {
+          stopSequencePlayback();
+        } else {
+          startSequencePlayback();
+        }
+      });
+
+      document.getElementById('btnRecordToggle').addEventListener('click', () => {
+        appState.autoRecord = !appState.autoRecord;
+        updateHeaderControls();
+        saveState();
+        showToast(appState.autoRecord ? 'Auto-Record ON: Clicked chords will append to timeline.' : 'Auto-Record OFF.');
+      });
+
+      document.getElementById('inputBpm').addEventListener('change', (e) => {
+        const val = Math.max(40, Math.min(220, Number(e.target.value) || 96));
+        appState.bpm = val;
+        e.target.value = val;
+        saveState();
+      });
+
+      document.getElementById('btnClearSeq').addEventListener('click', () => {
+        stopSequencePlayback();
+        appState.sequence = [];
+        renderSequenceTimeline();
+        saveState();
+      });
+
+      document.getElementById('btnLoadPreset').addEventListener('click', () => {
+        const key = document.getElementById('selectPreset').value;
+        loadPreset(key);
+      });
+
+      // Pan & Zoom on SVG Viewport
+      const viewport = document.getElementById('tonnetzViewport');
+
+      viewport.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        didDragMove = false;
+        dragStart = { x: e.clientX, y: e.clientY };
+        panStart = { ...appState.pan };
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) didDragMove = true;
+        appState.pan.x = panStart.x + dx;
+        appState.pan.y = panStart.y + dy;
+        applyWorldTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isDragging) {
+          isDragging = false;
+          if (didDragMove) saveState();
+          setTimeout(() => { didDragMove = false; }, 30);
+        }
+      });
+
+      // Touch Pan Support
+      viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          didDragMove = false;
+          dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          panStart = { ...appState.pan };
+        }
+      }, { passive: true });
+
+      viewport.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - dragStart.x;
+        const dy = e.touches[0].clientY - dragStart.y;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) didDragMove = true;
+        appState.pan.x = panStart.x + dx;
+        appState.pan.y = panStart.y + dy;
+        applyWorldTransform();
+      }, { passive: true });
+
+      viewport.addEventListener('touchend', () => {
+        if (isDragging) {
+          isDragging = false;
+          if (didDragMove) saveState();
+          setTimeout(() => { didDragMove = false; }, 30);
+        }
+      });
+
+      // Mouse Wheel Zoom
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        appState.zoom = Math.max(0.55, Math.min(1.85, Number((appState.zoom * factor).toFixed(2))));
+        applyWorldTransform();
+        saveState();
+      }, { passive: false });
+
+      // Window Resize Recenter Adjustment
+      window.addEventListener('resize', applyWorldTransform);
+
+      // Keyboard Shortcuts (P, R, L, Space)
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        const k = e.key.toLowerCase();
+        if (k === 'p') applyTransformation('P');
+        else if (k === 'r') applyTransformation('R');
+        else if (k === 'l') applyTransformation('L');
+        else if (e.code === 'Space') {
+          e.preventDefault();
+          if (isPlayingSeq) stopSequencePlayback();
+          else startSequencePlayback();
+        }
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedState();
+
+      // Restore preset story text if applicable
+      const preset = VIDEO_PRESETS[appState.activePresetKey];
+      if (preset) {
+        document.getElementById('presetStoryTitle').textContent = preset.title;
+        document.getElementById('presetStoryText').textContent = preset.story;
+      }
+      document.getElementById('selectPedalTone').value =
+        appState.pedalPc === null || appState.pedalPc === undefined ? 'none' : String(appState.pedalPc);
+
+      bindEvents();
+      syncAllUI();
+    });
+  </script>
+</body>
+</html>
