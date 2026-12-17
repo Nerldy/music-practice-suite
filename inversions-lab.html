@@ -122,11 +122,14 @@
         <section id="settingsPanel" class="hidden rounded-2xl bg-slate-900/90 border border-slate-800 p-5 sm:p-6 shadow-2xl fade-in">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-800">
                 <div>
-                    <h2 class="text-base font-semibold text-white">Practice Deck Filters</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Changes automatically save. Apply to rebuild your shuffled deck.</p>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h2 class="text-base font-semibold text-white">Practice Deck Filters</h2>
+                        <span id="livePoolBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">Active Pool: 0 cards</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">Every change immediately rebuilds, reshuffles, and saves your deck.</p>
                 </div>
-                <button id="applyFiltersBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white shadow-lg shadow-indigo-500/25 transition">
-                    Apply & Start New Deck
+                <button id="applyFiltersBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    Done
                 </button>
             </div>
 
@@ -333,18 +336,26 @@
             const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
             const QUALITIES = [
-                { id: 'maj', label: 'Major', symbol: 'Maj', intervals: [0, 4, 7], isTriad: true },
-                { id: 'min', label: 'Minor', symbol: 'm', intervals: [0, 3, 7], isTriad: true },
-                { id: 'dim', label: 'Diminished', symbol: 'dim', intervals: [0, 3, 6], isTriad: true },
-                { id: 'aug', label: 'Augmented', symbol: 'aug', intervals: [0, 4, 8], isTriad: true },
-                { id: 'maj7', label: 'Major 7', symbol: 'Maj7', intervals: [0, 4, 7, 11], isTriad: false },
-                { id: 'dom7', label: 'Dominant 7', symbol: '7', intervals: [0, 4, 7, 10], isTriad: false },
-                { id: 'min7', label: 'Minor 7', symbol: 'm7', intervals: [0, 3, 7, 10], isTriad: false },
-                { id: 'm7b5', label: 'Half-Dim (m7♭5)', symbol: 'm7♭5', intervals: [0, 3, 6, 10], isTriad: false },
-                { id: 'dim7', label: 'Diminished 7', symbol: 'dim7', intervals: [0, 3, 6, 9], isTriad: false },
-                { id: 'sus2', label: 'Sus2', symbol: 'sus2', intervals: [0, 2, 7], isTriad: false },
-                { id: 'sus4', label: 'Sus4', symbol: 'sus4', intervals: [0, 5, 7], isTriad: false },
-                { id: 'add9', label: 'Add9', symbol: 'add9', intervals: [0, 4, 7, 14], isTriad: false }
+                { id: 'maj', label: 'Major', symbol: 'Maj', intervals: [0, 4, 7], isTriad: true, group: 'Triads' },
+                { id: 'min', label: 'Minor', symbol: 'm', intervals: [0, 3, 7], isTriad: true, group: 'Triads' },
+                { id: 'dim', label: 'Diminished', symbol: 'dim', intervals: [0, 3, 6], isTriad: true, group: 'Triads' },
+                { id: 'aug', label: 'Augmented', symbol: 'aug', intervals: [0, 4, 8], isTriad: true, group: 'Triads' },
+                { id: 'sus2', label: 'Sus2', symbol: 'sus2', intervals: [0, 2, 7], isTriad: false, group: 'Triads' },
+                { id: 'sus4', label: 'Sus4', symbol: 'sus4', intervals: [0, 5, 7], isTriad: false, group: 'Triads' },
+                { id: 'maj7', label: 'Major 7', symbol: 'Maj7', intervals: [0, 4, 7, 11], isTriad: false, group: '7ths' },
+                { id: 'dom7', label: 'Dominant 7', symbol: '7', intervals: [0, 4, 7, 10], isTriad: false, group: '7ths' },
+                { id: 'min7', label: 'Minor 7', symbol: 'm7', intervals: [0, 3, 7, 10], isTriad: false, group: '7ths' },
+                { id: 'minMaj7', label: 'Min(Maj7)', symbol: 'm(Maj7)', intervals: [0, 3, 7, 11], isTriad: false, group: '7ths' },
+                { id: 'dim7', label: 'Diminished 7', symbol: 'dim7', intervals: [0, 3, 6, 9], isTriad: false, group: '7ths' },
+                { id: 'm7b5', label: 'Half-Dim (m7♭5)', symbol: 'm7♭5', intervals: [0, 3, 6, 10], isTriad: false, group: '7ths' },
+                { id: 'aug7', label: 'Aug 7', symbol: 'aug7', intervals: [0, 4, 8, 10], isTriad: false, group: '7ths' },
+                { id: '7sus4', label: '7sus4', symbol: '7sus4', intervals: [0, 5, 7, 10], isTriad: false, group: '7ths' },
+                { id: 'add9', label: 'Add9', symbol: 'add9', intervals: [0, 4, 7, 14], isTriad: false, group: 'Extended' },
+                { id: '6', label: '6', symbol: '6', intervals: [0, 4, 7, 9], isTriad: false, group: 'Extended' },
+                { id: 'm6', label: 'm6', symbol: 'm6', intervals: [0, 3, 7, 9], isTriad: false, group: 'Extended' },
+                { id: 'maj9', label: 'Maj9', symbol: 'Maj9', intervals: [0, 4, 7, 11, 14], isTriad: false, group: 'Extended' },
+                { id: '9', label: '9', symbol: '9', intervals: [0, 4, 7, 10, 14], isTriad: false, group: 'Extended' },
+                { id: 'm9', label: 'm9', symbol: 'm9', intervals: [0, 3, 7, 10, 14], isTriad: false, group: 'Extended' }
             ];
 
             const INVERSIONS = [
@@ -364,17 +375,16 @@
             };
 
             // =========================================================================
-            // 2. APPLICATION STATE & PERSISTENCE
+            // 2. STATE & LOCAL STORAGE PERSISTENCE
             // =========================================================================
             let state = {
                 settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-                deck: [],        // Remaining unplayed items
-                completed: [],   // Completed items
-                current: null,   // Active chord item
+                deck: [],
+                completed: [],
+                current: null,
                 showAnswer: false
             };
 
-            // Draft settings while editing inside the collapsible drawer
             let draftSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 
             function saveState() {
@@ -390,19 +400,24 @@
                     const raw = localStorage.getItem(STORAGE_KEY);
                     if (!raw) return false;
                     const parsed = JSON.parse(raw);
-                    if (parsed && parsed.settings && Array.isArray(parsed.deck) && Array.isArray(parsed.completed)) {
+                    if (
+                        parsed &&
+                        parsed.settings &&
+                        Array.isArray(parsed.deck) &&
+                        Array.isArray(parsed.completed)
+                    ) {
                         state = parsed;
                         draftSettings = JSON.parse(JSON.stringify(state.settings));
                         return true;
                     }
                 } catch (err) {
-                    console.warn('Failed to parse saved session:', err);
+                    console.warn('Could not load session from localStorage:', err);
                 }
                 return false;
             }
 
             // =========================================================================
-            // 3. DECK GENERATION & SHUFFLING (NO REPEATS)
+            // 3. DECK GENERATION & SHUFFLING (NO REPEATS) - SINGLE SOURCE OF TRUTH
             // =========================================================================
             function shuffleArray(array) {
                 const arr = array.slice();
@@ -413,7 +428,7 @@
                 return arr;
             }
 
-            function buildDeck(settings) {
+            function getFilteredPool(settings) {
                 const items = [];
                 settings.roots.forEach(rootId => {
                     settings.qualities.forEach(qualId => {
@@ -432,25 +447,45 @@
                         });
                     });
                 });
-                return shuffleArray(items);
+                return items;
+            }
+
+            function buildDeck(settings) {
+                return shuffleArray(getFilteredPool(settings));
+            }
+
+            function rebuildPool({ resetProgress = true } = {}) {
+                state.settings = JSON.parse(JSON.stringify(draftSettings));
+                const deck = buildDeck(state.settings);
+
+                if (resetProgress) {
+                    state.completed = [];
+                    state.showAnswer = false;
+                }
+
+                if (deck.length === 0) {
+                    state.current = null;
+                    state.deck = [];
+                } else {
+                    state.current = deck.pop();
+                    state.deck = deck;
+                }
+
+                saveState();
+                renderFilters();
+                renderAll();
+                return deck.length + (state.current ? 1 : 0);
             }
 
             function startNewSession(newSettings) {
                 if (newSettings) {
-                    state.settings = JSON.parse(JSON.stringify(newSettings));
+                    draftSettings = JSON.parse(JSON.stringify(newSettings));
                 }
-                const deck = buildDeck(state.settings);
-                if (deck.length === 0) {
+                const count = rebuildPool({ resetProgress: true });
+                if (count === 0) {
                     showToast('Select at least 1 root, 1 quality, and 1 valid inversion.');
                     return false;
                 }
-                state.completed = [];
-                state.current = deck.pop();
-                state.deck = deck;
-                state.showAnswer = false;
-                draftSettings = JSON.parse(JSON.stringify(state.settings));
-                saveState();
-                renderAll();
                 return true;
             }
 
@@ -646,6 +681,10 @@
 
                 // Update header badge & progress
                 document.getElementById('filterSummaryBadge').textContent = total;
+                const livePoolBadge = document.getElementById('livePoolBadge');
+                if (livePoolBadge) {
+                    livePoolBadge.textContent = `Active Pool: ${total} ${total === 1 ? 'card' : 'cards'}`;
+                }
                 document.getElementById('progressCounterText').textContent = `${done} / ${total} completed`;
                 document.getElementById('remainingCounterText').textContent = `${remaining} remaining`;
                 document.getElementById('percentText').textContent = `${pct}%`;
@@ -653,6 +692,19 @@
 
                 const practiceCard = document.getElementById('practiceCard');
                 const completeCard = document.getElementById('completeCard');
+
+                if (total === 0) {
+                    // Empty filter state
+                    completeCard.classList.add('hidden');
+                    practiceCard.classList.remove('hidden');
+                    document.getElementById('currentChordDisplay').textContent = 'No Chords Selected';
+                    document.getElementById('currentInversionDisplay').textContent = 'Adjust your filters above';
+                    document.getElementById('currentQualityBadge').textContent = 'Empty Pool';
+                    document.getElementById('currentInversionBadge').textContent = '0 Cards';
+                    document.getElementById('answerPanel').classList.add('hidden');
+                    document.getElementById('toggleAnswerLabel').textContent = 'Show Answer';
+                    return;
+                }
 
                 if (!state.current) {
                     // Show session complete screen
@@ -709,10 +761,7 @@
                 });
 
                 document.getElementById('applyFiltersBtn').addEventListener('click', () => {
-                    if (startNewSession(draftSettings)) {
-                        settingsPanel.classList.add('hidden');
-                        showToast('New shuffled deck ready!');
-                    }
+                    settingsPanel.classList.add('hidden');
                 });
 
                 document.getElementById('resetSessionBtn').addEventListener('click', () => {
@@ -720,9 +769,61 @@
                         showToast('Session reset with a fresh shuffle.');
                     }
                 });
+                // Filter chip delegation - IMMEDIATELY rebuild pool on every change
+                document.getElementById('qualitiesContainer').addEventListener('click', e => {
+                    const btn = e.target.closest('[data-qual]');
+                    if (!btn) return;
+                    const id = btn.dataset.qual;
+                    const idx = draftSettings.qualities.indexOf(id);
+                    if (idx >= 0) draftSettings.qualities.splice(idx, 1);
+                    else draftSettings.qualities.push(id);
+                    rebuildPool({ resetProgress: true });
+                });
 
-                document.getElementById('restartAfterCompleteBtn').addEventListener('click', () => {
-                    startNewSession(state.settings);
+                document.getElementById('rootsContainer').addEventListener('click', e => {
+                    const btn = e.target.closest('[data-root]');
+                    if (!btn) return;
+                    const id = btn.dataset.root;
+                    const idx = draftSettings.roots.indexOf(id);
+                    if (idx >= 0) draftSettings.roots.splice(idx, 1);
+                    else draftSettings.roots.push(id);
+                    rebuildPool({ resetProgress: true });
+                });
+
+                document.getElementById('inversionsContainer').addEventListener('click', e => {
+                    const btn = e.target.closest('[data-inv]');
+                    if (!btn) return;
+                    const id = Number(btn.dataset.inv);
+                    const idx = draftSettings.inversions.indexOf(id);
+                    if (idx >= 0) draftSettings.inversions.splice(idx, 1);
+                    else draftSettings.inversions.push(id);
+                    rebuildPool({ resetProgress: true });
+                });
+
+                // Quick Filter Buttons - IMMEDIATELY rebuild pool
+                document.getElementById('qualTriadsBtn').addEventListener('click', () => {
+                    draftSettings.qualities = QUALITIES.filter(q => q.isTriad).map(q => q.id);
+                    rebuildPool({ resetProgress: true });
+                });
+                document.getElementById('qualAllBtn').addEventListener('click', () => {
+                    draftSettings.qualities = QUALITIES.map(q => q.id);
+                    rebuildPool({ resetProgress: true });
+                });
+                document.getElementById('qualClearBtn').addEventListener('click', () => {
+                    draftSettings.qualities = [];
+                    rebuildPool({ resetProgress: true });
+                });
+                document.getElementById('rootsAllBtn').addEventListener('click', () => {
+                    draftSettings.roots = ROOTS.map(r => r.id);
+                    rebuildPool({ resetProgress: true });
+                });
+                document.getElementById('rootsClearBtn').addEventListener('click', () => {
+                    draftSettings.roots = [];
+                    rebuildPool({ resetProgress: true });
+                });
+                document.getElementById('invAllBtn').addEventListener('click', () => {
+                    draftSettings.inversions = INVERSIONS.map(i => i.id);
+                    rebuildPool({ resetProgress: true });
                 });
 
                 document.getElementById('editFiltersAfterCompleteBtn').addEventListener('click', () => {
@@ -738,63 +839,6 @@
                     state.showAnswer = !state.showAnswer;
                     saveState();
                     renderAll();
-                });
-
-                // Filter chip delegation
-                document.getElementById('qualitiesContainer').addEventListener('click', e => {
-                    const btn = e.target.closest('[data-qual]');
-                    if (!btn) return;
-                    const id = btn.dataset.qual;
-                    const idx = draftSettings.qualities.indexOf(id);
-                    if (idx >= 0) draftSettings.qualities.splice(idx, 1);
-                    else draftSettings.qualities.push(id);
-                    renderFilters();
-                });
-
-                document.getElementById('rootsContainer').addEventListener('click', e => {
-                    const btn = e.target.closest('[data-root]');
-                    if (!btn) return;
-                    const id = btn.dataset.root;
-                    const idx = draftSettings.roots.indexOf(id);
-                    if (idx >= 0) draftSettings.roots.splice(idx, 1);
-                    else draftSettings.roots.push(id);
-                    renderFilters();
-                });
-
-                document.getElementById('inversionsContainer').addEventListener('click', e => {
-                    const btn = e.target.closest('[data-inv]');
-                    if (!btn) return;
-                    const id = Number(btn.dataset.inv);
-                    const idx = draftSettings.inversions.indexOf(id);
-                    if (idx >= 0) draftSettings.inversions.splice(idx, 1);
-                    else draftSettings.inversions.push(id);
-                    renderFilters();
-                });
-
-                // Quick Filter Buttons
-                document.getElementById('qualTriadsBtn').addEventListener('click', () => {
-                    draftSettings.qualities = QUALITIES.filter(q => q.isTriad).map(q => q.id);
-                    renderFilters();
-                });
-                document.getElementById('qualAllBtn').addEventListener('click', () => {
-                    draftSettings.qualities = QUALITIES.map(q => q.id);
-                    renderFilters();
-                });
-                document.getElementById('qualClearBtn').addEventListener('click', () => {
-                    draftSettings.qualities = [];
-                    renderFilters();
-                });
-                document.getElementById('rootsAllBtn').addEventListener('click', () => {
-                    draftSettings.roots = ROOTS.map(r => r.id);
-                    renderFilters();
-                });
-                document.getElementById('rootsClearBtn').addEventListener('click', () => {
-                    draftSettings.roots = [];
-                    renderFilters();
-                });
-                document.getElementById('invAllBtn').addEventListener('click', () => {
-                    draftSettings.inversions = INVERSIONS.map(i => i.id);
-                    renderFilters();
                 });
 
                 // Keyboard Shortcuts
