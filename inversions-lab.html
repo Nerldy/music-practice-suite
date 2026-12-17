@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chord Inversion Trainer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            950: '#020617',
+                            900: '#0f172a',
+                            850: '#131d33',
+                            800: '#1e293b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations and scrollbars */
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-glow {
+            box-shadow: 0 0 40px -10px rgba(99, 102, 241, 0.15);
+        }
+        /* Piano key transitions */
+        .piano-key {
+            transition: fill 0.18s ease, filter 0.18s ease;
+        }
+        .piano-key-active-root {
+            fill: #06b6d4 !important; /* Cyan 500 */
+            filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.6));
+        }
+        .piano-key-active-note {
+            fill: #6366f1 !important; /* Indigo 500 */
+            filter: drop-shadow(0 0 6px rgba(99, 102, 241, 0.5));
+        }
+        .piano-key-active-bass {
+            fill: #10b981 !important; /* Emerald 500 for bass note */
+            filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.6));
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">InversionLab</h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">No-repeat chord inversion trainer</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="toggleSettingsBtn" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center gap-2">
+                    <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    <span class="hidden sm:inline">Filters</span>
+                    <span id="filterSummaryBadge" class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">0</span>
+                </button>
+                <button id="resetSessionBtn" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition flex items-center gap-1.5" title="Start a fresh shuffled deck">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span class="hidden sm:inline">Reset / New</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+
+        <!-- Collapsible Settings / Filters Drawer -->
+        <section id="settingsPanel" class="hidden rounded-2xl bg-slate-900/90 border border-slate-800 p-5 sm:p-6 shadow-2xl fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-800">
+                <div>
+                    <h2 class="text-base font-semibold text-white">Practice Deck Filters</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Changes automatically save. Apply to rebuild your shuffled deck.</p>
+                </div>
+                <button id="applyFiltersBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white shadow-lg shadow-indigo-500/25 transition">
+                    Apply & Start New Deck
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 1. Chord Qualities Filter -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            Chord Qualities
+                        </h3>
+                        <div class="flex items-center gap-1.5 text-[11px]">
+                            <button type="button" id="qualTriadsBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 transition">Triads</button>
+                            <button type="button" id="qualAllBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">All</button>
+                            <button type="button" id="qualClearBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 transition">Clear</button>
+                        </div>
+                    </div>
+                    <div id="qualitiesContainer" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- 2. Root Notes Filter -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                            Root Notes (Lock Letter)
+                        </h3>
+                        <div class="flex items-center gap-1.5 text-[11px]">
+                            <button type="button" id="rootsAllBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">All 12</button>
+                            <button type="button" id="rootsClearBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 transition">Clear</button>
+                        </div>
+                    </div>
+                    <div id="rootsContainer" class="grid grid-cols-4 gap-2"></div>
+                    <p class="text-[11px] text-slate-400">Tip: Select only <span class="text-cyan-300 font-medium">A</span> to drill every chord quality for A.</p>
+                </div>
+
+                <!-- 3. Inversions Filter -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            Inversions
+                        </h3>
+                        <div class="flex items-center gap-1.5 text-[11px]">
+                            <button type="button" id="invAllBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">All</button>
+                        </div>
+                    </div>
+                    <div id="inversionsContainer" class="flex flex-col gap-2"></div>
+                    <p class="text-[11px] text-slate-400">3rd Inversion automatically applies only to 4-note chords (7ths / Add9).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Bar & Session Stats -->
+        <section class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+                <div class="flex items-center gap-2 text-slate-300 font-medium">
+                    <span id="progressCounterText">0 / 0 completed</span>
+                    <span class="text-slate-600">•</span>
+                    <span id="remainingCounterText" class="text-cyan-400 font-semibold">0 remaining</span>
+                </div>
+                <div class="text-slate-400 text-xs">
+                    <span id="percentText">0%</span> complete
+                </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800/90 rounded-full overflow-hidden border border-slate-700/50">
+                <div id="progressBarFill" class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+            </div>
+        </section>
+
+        <!-- Active Practice Card -->
+        <section id="practiceCard" class="w-full rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-10 card-glow flex flex-col items-center text-center gap-6 relative overflow-hidden">
+            <!-- Subtle decorative ambient gradient -->
+            <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- Quality / Root Tags -->
+            <div class="flex flex-wrap items-center justify-center gap-2 z-10">
+                <span id="currentQualityBadge" class="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">Triad</span>
+                <span id="currentInversionBadge" class="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">Root Position</span>
+            </div>
+
+            <!-- Main Chord Prompt -->
+            <div class="z-10 my-2">
+                <div id="currentChordDisplay" class="text-5xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white">
+                    C Major
+                </div>
+                <div id="currentInversionDisplay" class="text-xl sm:text-2xl font-semibold text-cyan-400 mt-3">
+                    Root Position
+                </div>
+            </div>
+
+            <!-- Primary Action Buttons -->
+            <div class="flex flex-wrap items-center justify-center gap-3 z-10 w-full max-w-md mt-2">
+                <button id="toggleAnswerBtn" class="flex-1 min-w-[160px] px-5 py-3.5 rounded-2xl text-sm sm:text-base font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span id="toggleAnswerLabel">Show Answer</span>
+                </button>
+                <button id="nextChordBtn" class="flex-1 min-w-[160px] px-5 py-3.5 rounded-2xl text-sm sm:text-base font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white shadow-lg shadow-indigo-500/25 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span>Next Chord</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Answer / Hint Reveal Section (Notes + 2-Octave Piano SVG) -->
+            <div id="answerPanel" class="hidden w-full max-w-3xl mt-4 pt-6 border-t border-slate-800/90 z-10 fade-in flex flex-col items-center gap-5">
+                <div class="flex flex-col items-center gap-2">
+                    <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Notes (Bass → Top)</span>
+                    <div id="notesListContainer" class="flex flex-wrap items-center justify-center gap-2.5"></div>
+                    <div class="flex items-center gap-4 text-[11px] text-slate-400 mt-1">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Bass Note</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> Root (if shifted)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Chord Tone</span>
+                    </div>
+                </div>
+
+                <!-- 2-Octave SVG Piano Keyboard -->
+                <div class="w-full overflow-x-auto pb-2">
+                    <div class="min-w-[520px] max-w-[700px] mx-auto bg-slate-950/90 p-3 rounded-2xl border border-slate-800 shadow-inner">
+                        <svg id="pianoSvg" viewBox="0 0 560 150" class="w-full h-auto block select-none"></svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Session Complete Screen -->
+        <section id="completeCard" class="hidden w-full rounded-3xl bg-slate-900/90 border border-emerald-500/30 p-8 sm:p-12 text-center flex flex-col items-center gap-5 card-glow fade-in">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Session Complete!</h2>
+                <p class="text-slate-400 mt-2 max-w-md mx-auto">You finished every unique chord inversion in your deck with zero repeats.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-md my-2">
+                <div class="rounded-2xl bg-slate-800/70 border border-slate-700/60 p-3.5">
+                    <div id="statTotalChords" class="text-2xl font-bold text-white">0</div>
+                    <div class="text-xs text-slate-400">Completed</div>
+                </div>
+                <div class="rounded-2xl bg-slate-800/70 border border-slate-700/60 p-3.5">
+                    <div id="statRootsUsed" class="text-2xl font-bold text-cyan-400">0</div>
+                    <div class="text-xs text-slate-400">Roots</div>
+                </div>
+                <div class="rounded-2xl bg-slate-800/70 border border-slate-700/60 p-3.5 col-span-2 sm:col-span-1">
+                    <div id="statQualitiesUsed" class="text-2xl font-bold text-indigo-400">0</div>
+                    <div class="text-xs text-slate-400">Qualities</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-2">
+                <button id="restartAfterCompleteBtn" class="px-6 py-3.5 rounded-2xl text-sm sm:text-base font-semibold bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white shadow-lg shadow-emerald-500/20 transition">
+                    Start New Shuffled Session
+                </button>
+                <button id="editFiltersAfterCompleteBtn" class="px-6 py-3.5 rounded-2xl text-sm sm:text-base font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    Change Filters
+                </button>
+            </div>
+        </section>
+
+        <!-- Empty State Warning -->
+        <div id="toastMessage" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+            Message
+        </div>
+    </main>
+
+    <!-- Footer with Keyboard Shortcuts -->
+    <footer class="w-full border-t border-slate-800/60 py-4 px-4 text-center">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5"><kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">Space</kbd> or <kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">→</kbd> Next Chord</span>
+            <span class="flex items-center gap-1.5"><kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">H</kbd> or <kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">A</kbd> Show/Hide Answer</span>
+            <span class="text-slate-600 hidden sm:inline">•</span>
+            <span class="text-slate-500">Auto-saved locally</span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. MUSIC THEORY DEFINITIONS
+            // =========================================================================
+            const ROOTS = [
+                { id: 'C', label: 'C', semitone: 0 },
+                { id: 'C#', label: 'C♯ / D♭', semitone: 1 },
+                { id: 'D', label: 'D', semitone: 2 },
+                { id: 'D#', label: 'D♯ / E♭', semitone: 3 },
+                { id: 'E', label: 'E', semitone: 4 },
+                { id: 'F', label: 'F', semitone: 5 },
+                { id: 'F#', label: 'F♯ / G♭', semitone: 6 },
+                { id: 'G', label: 'G', semitone: 7 },
+                { id: 'G#', label: 'G♯ / A♭', semitone: 8 },
+                { id: 'A', label: 'A', semitone: 9 },
+                { id: 'A#', label: 'A♯ / B♭', semitone: 10 },
+                { id: 'B', label: 'B', semitone: 11 }
+            ];
+
+            const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+
+            const QUALITIES = [
+                { id: 'maj', label: 'Major', symbol: 'Maj', intervals: [0, 4, 7], isTriad: true },
+                { id: 'min', label: 'Minor', symbol: 'm', intervals: [0, 3, 7], isTriad: true },
+                { id: 'dim', label: 'Diminished', symbol: 'dim', intervals: [0, 3, 6], isTriad: true },
+                { id: 'aug', label: 'Augmented', symbol: 'aug', intervals: [0, 4, 8], isTriad: true },
+                { id: 'maj7', label: 'Major 7', symbol: 'Maj7', intervals: [0, 4, 7, 11], isTriad: false },
+                { id: 'dom7', label: 'Dominant 7', symbol: '7', intervals: [0, 4, 7, 10], isTriad: false },
+                { id: 'min7', label: 'Minor 7', symbol: 'm7', intervals: [0, 3, 7, 10], isTriad: false },
+                { id: 'm7b5', label: 'Half-Dim (m7♭5)', symbol: 'm7♭5', intervals: [0, 3, 6, 10], isTriad: false },
+                { id: 'dim7', label: 'Diminished 7', symbol: 'dim7', intervals: [0, 3, 6, 9], isTriad: false },
+                { id: 'sus2', label: 'Sus2', symbol: 'sus2', intervals: [0, 2, 7], isTriad: false },
+                { id: 'sus4', label: 'Sus4', symbol: 'sus4', intervals: [0, 5, 7], isTriad: false },
+                { id: 'add9', label: 'Add9', symbol: 'add9', intervals: [0, 4, 7, 14], isTriad: false }
+            ];
+
+            const INVERSIONS = [
+                { id: 0, label: 'Root Position', short: 'Root' },
+                { id: 1, label: '1st Inversion', short: '1st Inv' },
+                { id: 2, label: '2nd Inversion', short: '2nd Inv' },
+                { id: 3, label: '3rd Inversion', short: '3rd Inv (7th/4-note)' }
+            ];
+
+            const STORAGE_KEY = 'inversionLab_session_v1';
+
+            // Default settings: Triads only, All 12 roots, Root/1st/2nd inversions
+            const DEFAULT_SETTINGS = {
+                qualities: ['maj', 'min', 'dim', 'aug'],
+                roots: ROOTS.map(r => r.id),
+                inversions: [0, 1, 2, 3]
+            };
+
+            // =========================================================================
+            // 2. APPLICATION STATE & PERSISTENCE
+            // =========================================================================
+            let state = {
+                settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+                deck: [],        // Remaining unplayed items
+                completed: [],   // Completed items
+                current: null,   // Active chord item
+                showAnswer: false
+            };
+
+            // Draft settings while editing inside the collapsible drawer
+            let draftSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (err) {
+                    console.warn('Could not save session to localStorage:', err);
+                }
+            }
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return false;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.settings && Array.isArray(parsed.deck) && Array.isArray(parsed.completed)) {
+                        state = parsed;
+                        draftSettings = JSON.parse(JSON.stringify(state.settings));
+                        return true;
+                    }
+                } catch (err) {
+                    console.warn('Failed to parse saved session:', err);
+                }
+                return false;
+            }
+
+            // =========================================================================
+            // 3. DECK GENERATION & SHUFFLING (NO REPEATS)
+            // =========================================================================
+            function shuffleArray(array) {
+                const arr = array.slice();
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function buildDeck(settings) {
+                const items = [];
+                settings.roots.forEach(rootId => {
+                    settings.qualities.forEach(qualId => {
+                        const qual = QUALITIES.find(q => q.id === qualId);
+                        if (!qual) return;
+                        const maxInv = qual.intervals.length - 1;
+                        settings.inversions.forEach(invId => {
+                            // Only include valid inversions (e.g., skip 3rd inversion for 3-note triads)
+                            if (invId <= maxInv) {
+                                items.push({
+                                    rootId,
+                                    qualId,
+                                    invId
+                                });
+                            }
+                        });
+                    });
+                });
+                return shuffleArray(items);
+            }
+
+            function startNewSession(newSettings) {
+                if (newSettings) {
+                    state.settings = JSON.parse(JSON.stringify(newSettings));
+                }
+                const deck = buildDeck(state.settings);
+                if (deck.length === 0) {
+                    showToast('Select at least 1 root, 1 quality, and 1 valid inversion.');
+                    return false;
+                }
+                state.completed = [];
+                state.current = deck.pop();
+                state.deck = deck;
+                state.showAnswer = false;
+                draftSettings = JSON.parse(JSON.stringify(state.settings));
+                saveState();
+                renderAll();
+                return true;
+            }
+
+            function nextChord() {
+                if (!state.current) return;
+                // Move current chord to completed
+                state.completed.push(state.current);
+                state.showAnswer = false;
+
+                if (state.deck.length > 0) {
+                    state.current = state.deck.pop();
+                } else {
+                    state.current = null; // Session complete!
+                }
+                saveState();
+                renderAll();
+            }
+
+            // =========================================================================
+            // 4. CHORD VOICING & NOTE CALCULATION
+            // =========================================================================
+            function getChordVoicing(item) {
+                const root = ROOTS.find(r => r.id === item.rootId);
+                const qual = QUALITIES.find(q => q.id === item.qualId);
+                if (!root || !qual) return { rootName: '', qualLabel: '', invLabel: '', notes: [], bassMidi: 0, rootPitchClass: 0 };
+
+                // Base voicing in semitones relative to C4 (MIDI 60 -> mapped to 0..23 on our 2-octave keyboard)
+                let pitches = qual.intervals.map(interval => root.semitone + interval);
+
+                // Rotate notes for inversion (lowest note goes up an octave)
+                for (let i = 0; i < item.invId; i++) {
+                    const lowest = pitches.shift();
+                    pitches.push(lowest + 12);
+                }
+
+                // Fit nicely into a 2-octave keyboard (0 to 23 semitones, C to B)
+                while (pitches[pitches.length - 1] > 23 && pitches[0] >= 12) {
+                    pitches = pitches.map(p => p - 12);
+                }
+                while (pitches[0] < 0) {
+                    pitches = pitches.map(p => p + 12);
+                }
+
+                const notes = pitches.map((p, idx) => ({
+                    keyIndex: p % 24,
+                    pitchClass: ((p % 12) + 12) % 12,
+                    name: NOTE_NAMES[((p % 12) + 12) % 12],
+                    isBass: idx === 0,
+                    isRoot: (((p % 12) + 12) % 12) === root.semitone
+                }));
+
+                const inv = INVERSIONS.find(i => i.id === item.invId);
+
+                return {
+                    rootLabel: root.label,
+                    qualLabel: qual.label,
+                    qualType: qual.isTriad ? 'Triad' : (qual.intervals.length === 4 ? '4-Note Chord' : 'Extended / Sus'),
+                    invLabel: inv ? inv.label : 'Root Position',
+                    notes
+                };
+            }
+
+            // =========================================================================
+            // 5. SVG 2-OCTAVE PIANO RENDERER
+            // =========================================================================
+            function renderPiano(activeNotes) {
+                const svg = document.getElementById('pianoSvg');
+                const whitePattern = [0, 2, 4, 5, 7, 9, 11]; // semitones in octave
+                const blackOffsets = [
+                    { semitone: 1, afterWhite: 0 },
+                    { semitone: 3, afterWhite: 1 },
+                    { semitone: 6, afterWhite: 3 },
+                    { semitone: 8, afterWhite: 4 },
+                    { semitone: 10, afterWhite: 5 }
+                ];
+
+                const whiteKeyWidth = 40;
+                const whiteKeyHeight = 140;
+                const blackKeyWidth = 24;
+                const blackKeyHeight = 86;
+
+                // Map keyIndex (0..23) to highlight class
+                const highlightMap = {};
+                activeNotes.forEach(n => {
+                    if (n.isBass) highlightMap[n.keyIndex] = 'piano-key-active-bass';
+                    else if (n.isRoot) highlightMap[n.keyIndex] = 'piano-key-active-root';
+                    else highlightMap[n.keyIndex] = 'piano-key-active-note';
+                });
+
+                let html = '';
+
+                // Draw White Keys (2 octaves = 14 white keys)
+                for (let oct = 0; oct < 2; oct++) {
+                    whitePattern.forEach((semi, idx) => {
+                        const keyIndex = oct * 12 + semi;
+                        const x = (oct * 7 + idx) * whiteKeyWidth;
+                        const activeClass = highlightMap[keyIndex] || '';
+                        html += `<rect x="${x + 1}" y="2" width="${whiteKeyWidth - 2}" height="${whiteKeyHeight}" rx="5" fill="#f8fafc" stroke="#334155" stroke-width="1" class="piano-key ${activeClass}" />`;
+                        if (activeClass) {
+                            html += `<text x="${x + whiteKeyWidth / 2}" y="${whiteKeyHeight - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" font-family="Inter, sans-serif">${NOTE_NAMES[semi]}</text>`;
+                        }
+                    });
+                }
+
+                // Draw Black Keys
+                for (let oct = 0; oct < 2; oct++) {
+                    blackOffsets.forEach(bk => {
+                        const keyIndex = oct * 12 + bk.semitone;
+                        const x = (oct * 7 + bk.afterWhite + 1) * whiteKeyWidth - blackKeyWidth / 2;
+                        const activeClass = highlightMap[keyIndex] || '';
+                        html += `<rect x="${x}" y="2" width="${blackKeyWidth}" height="${blackKeyHeight}" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.2" class="piano-key ${activeClass}" />`;
+                        if (activeClass) {
+                            html += `<text x="${x + blackKeyWidth / 2}" y="${blackKeyHeight - 12}" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff" font-family="Inter, sans-serif">${NOTE_NAMES[bk.semitone]}</text>`;
+                        }
+                    });
+                }
+
+                svg.innerHTML = html;
+            }
+
+            // =========================================================================
+            // 6. UI RENDERING
+            // =========================================================================
+            function showToast(msg) {
+                const el = document.getElementById('toastMessage');
+                el.textContent = msg;
+                el.classList.remove('opacity-0');
+                el.classList.add('opacity-100');
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => {
+                    el.classList.remove('opacity-100');
+                    el.classList.add('opacity-0');
+                }, 2500);
+            }
+
+            function renderFilters() {
+                // Qualities chips
+                const qualContainer = document.getElementById('qualitiesContainer');
+                qualContainer.innerHTML = QUALITIES.map(q => {
+                    const active = draftSettings.qualities.includes(q.id);
+                    return `
+                        <button type="button" data-qual="${q.id}" class="px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
+                            active
+                                ? 'bg-indigo-500/20 border-indigo-500/60 text-indigo-200 shadow-sm'
+                                : 'bg-slate-800/70 border-slate-700/70 text-slate-400 hover:text-slate-200'
+                        }">
+                            ${q.label}
+                        </button>
+                    `;
+                }).join('');
+
+                // Root buttons
+                const rootsContainer = document.getElementById('rootsContainer');
+                rootsContainer.innerHTML = ROOTS.map(r => {
+                    const active = draftSettings.roots.includes(r.id);
+                    return `
+                        <button type="button" data-root="${r.id}" class="px-2 py-2 rounded-xl text-xs font-semibold border transition ${
+                            active
+                                ? 'bg-cyan-500/20 border-cyan-500/60 text-cyan-200 shadow-sm'
+                                : 'bg-slate-800/70 border-slate-700/70 text-slate-400 hover:text-slate-200'
+                        }">
+                            ${r.id}
+                        </button>
+                    `;
+                }).join('');
+
+                // Inversions checkboxes/chips
+                const invContainer = document.getElementById('inversionsContainer');
+                invContainer.innerHTML = INVERSIONS.map(inv => {
+                    const active = draftSettings.inversions.includes(inv.id);
+                    return `
+                        <button type="button" data-inv="${inv.id}" class="w-full px-3.5 py-2 rounded-xl text-xs font-medium border transition flex items-center justify-between ${
+                            active
+                                ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200'
+                                : 'bg-slate-800/70 border-slate-700/70 text-slate-400 hover:text-slate-200'
+                        }">
+                            <span>${inv.label}</span>
+                            <span class="w-4 h-4 rounded-md border flex items-center justify-center ${
+                                active ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-600'
+                            }">
+                                ${active ? '✓' : ''}
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            function renderAll() {
+                const total = state.completed.length + state.deck.length + (state.current ? 1 : 0);
+                const done = state.completed.length;
+                const remaining = state.deck.length + (state.current ? 1 : 0);
+                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+                // Update header badge & progress
+                document.getElementById('filterSummaryBadge').textContent = total;
+                document.getElementById('progressCounterText').textContent = `${done} / ${total} completed`;
+                document.getElementById('remainingCounterText').textContent = `${remaining} remaining`;
+                document.getElementById('percentText').textContent = `${pct}%`;
+                document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+                const practiceCard = document.getElementById('practiceCard');
+                const completeCard = document.getElementById('completeCard');
+
+                if (!state.current) {
+                    // Show session complete screen
+                    practiceCard.classList.add('hidden');
+                    completeCard.classList.remove('hidden');
+                    document.getElementById('statTotalChords').textContent = total;
+                    document.getElementById('statRootsUsed').textContent = state.settings.roots.length;
+                    document.getElementById('statQualitiesUsed').textContent = state.settings.qualities.length;
+                    return;
+                }
+
+                // Show active practice card
+                completeCard.classList.add('hidden');
+                practiceCard.classList.remove('hidden');
+
+                const voicing = getChordVoicing(state.current);
+                document.getElementById('currentChordDisplay').textContent = `${voicing.rootLabel} ${voicing.qualLabel}`;
+                document.getElementById('currentInversionDisplay').textContent = voicing.invLabel;
+                document.getElementById('currentQualityBadge').textContent = voicing.qualType;
+                document.getElementById('currentInversionBadge').textContent = voicing.invLabel;
+
+                // Answer Panel
+                const answerPanel = document.getElementById('answerPanel');
+                const toggleLabel = document.getElementById('toggleAnswerLabel');
+                if (state.showAnswer) {
+                    answerPanel.classList.remove('hidden');
+                    toggleLabel.textContent = 'Hide Answer';
+                    const notesContainer = document.getElementById('notesListContainer');
+                    notesContainer.innerHTML = voicing.notes.map(n => {
+                        let colorClass = 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200';
+                        if (n.isBass) colorClass = 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200';
+                        else if (n.isRoot) colorClass = 'bg-cyan-500/20 border-cyan-500/50 text-cyan-200';
+                        return `<span class="px-3.5 py-1.5 rounded-xl border text-base sm:text-lg font-bold ${colorClass}">${n.name}</span>`;
+                    }).join('<span class="text-slate-600 text-sm">→</span>');
+                    renderPiano(voicing.notes);
+                } else {
+                    answerPanel.classList.add('hidden');
+                    toggleLabel.textContent = 'Show Answer';
+                }
+            }
+
+            // =========================================================================
+            // 7. EVENT LISTENERS
+            // =========================================================================
+            function bindEvents() {
+                const settingsPanel = document.getElementById('settingsPanel');
+
+                document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+                    settingsPanel.classList.toggle('hidden');
+                    if (!settingsPanel.classList.contains('hidden')) {
+                        draftSettings = JSON.parse(JSON.stringify(state.settings));
+                        renderFilters();
+                    }
+                });
+
+                document.getElementById('applyFiltersBtn').addEventListener('click', () => {
+                    if (startNewSession(draftSettings)) {
+                        settingsPanel.classList.add('hidden');
+                        showToast('New shuffled deck ready!');
+                    }
+                });
+
+                document.getElementById('resetSessionBtn').addEventListener('click', () => {
+                    if (startNewSession(state.settings)) {
+                        showToast('Session reset with a fresh shuffle.');
+                    }
+                });
+
+                document.getElementById('restartAfterCompleteBtn').addEventListener('click', () => {
+                    startNewSession(state.settings);
+                });
+
+                document.getElementById('editFiltersAfterCompleteBtn').addEventListener('click', () => {
+                    settingsPanel.classList.remove('hidden');
+                    draftSettings = JSON.parse(JSON.stringify(state.settings));
+                    renderFilters();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+
+                document.getElementById('nextChordBtn').addEventListener('click', nextChord);
+
+                document.getElementById('toggleAnswerBtn').addEventListener('click', () => {
+                    state.showAnswer = !state.showAnswer;
+                    saveState();
+                    renderAll();
+                });
+
+                // Filter chip delegation
+                document.getElementById('qualitiesContainer').addEventListener('click', e => {
+                    const btn = e.target.closest('[data-qual]');
+                    if (!btn) return;
+                    const id = btn.dataset.qual;
+                    const idx = draftSettings.qualities.indexOf(id);
+                    if (idx >= 0) draftSettings.qualities.splice(idx, 1);
+                    else draftSettings.qualities.push(id);
+                    renderFilters();
+                });
+
+                document.getElementById('rootsContainer').addEventListener('click', e => {
+                    const btn = e.target.closest('[data-root]');
+                    if (!btn) return;
+                    const id = btn.dataset.root;
+                    const idx = draftSettings.roots.indexOf(id);
+                    if (idx >= 0) draftSettings.roots.splice(idx, 1);
+                    else draftSettings.roots.push(id);
+                    renderFilters();
+                });
+
+                document.getElementById('inversionsContainer').addEventListener('click', e => {
+                    const btn = e.target.closest('[data-inv]');
+                    if (!btn) return;
+                    const id = Number(btn.dataset.inv);
+                    const idx = draftSettings.inversions.indexOf(id);
+                    if (idx >= 0) draftSettings.inversions.splice(idx, 1);
+                    else draftSettings.inversions.push(id);
+                    renderFilters();
+                });
+
+                // Quick Filter Buttons
+                document.getElementById('qualTriadsBtn').addEventListener('click', () => {
+                    draftSettings.qualities = QUALITIES.filter(q => q.isTriad).map(q => q.id);
+                    renderFilters();
+                });
+                document.getElementById('qualAllBtn').addEventListener('click', () => {
+                    draftSettings.qualities = QUALITIES.map(q => q.id);
+                    renderFilters();
+                });
+                document.getElementById('qualClearBtn').addEventListener('click', () => {
+                    draftSettings.qualities = [];
+                    renderFilters();
+                });
+                document.getElementById('rootsAllBtn').addEventListener('click', () => {
+                    draftSettings.roots = ROOTS.map(r => r.id);
+                    renderFilters();
+                });
+                document.getElementById('rootsClearBtn').addEventListener('click', () => {
+                    draftSettings.roots = [];
+                    renderFilters();
+                });
+                document.getElementById('invAllBtn').addEventListener('click', () => {
+                    draftSettings.inversions = INVERSIONS.map(i => i.id);
+                    renderFilters();
+                });
+
+                // Keyboard Shortcuts
+                document.addEventListener('keydown', e => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                    if (e.code === 'Space' || e.code === 'ArrowRight') {
+                        e.preventDefault();
+                        if (state.current) nextChord();
+                    } else if (e.key.toLowerCase() === 'h' || e.key.toLowerCase() === 'a') {
+                        e.preventDefault();
+                        if (state.current) {
+                            state.showAnswer = !state.showAnswer;
+                            saveState();
+                            renderAll();
+                        }
+                    }
+                });
+            }
+
+            // Initialize App
+            bindEvents();
+            if (!loadState()) {
+                startNewSession(DEFAULT_SETTINGS);
+            } else {
+                renderFilters();
+                renderAll();
+            }
+        })();
+    </script>
+</body>
+</html>
